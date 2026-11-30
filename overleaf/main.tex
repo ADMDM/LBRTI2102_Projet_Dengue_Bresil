@@ -87,11 +87,14 @@ Model and assumed lag & Train RMSE & Later RMSE & Peak offset\\
 \midrule
 Constant $\beta$, no weather & 4,635 & 1,914 & +6 weeks\\
 Mean temperature, lag 1 week & 3,452 & 352 & +5 weeks\\
+Mean temperature, lag 4 weeks & 2,783 & 371 & 0 weeks\\
 Mean temperature + humidity, lag 4 weeks & \textbf{1,987} & \textbf{181} & \textbf{$-1$ week}\\
 Temperature + humidity + rainy days, lag 0 (expl.) & 1,603 & 285 & 0 weeks\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Importantly, \emph{mean temperature alone} with the same four-week meteorological lag also places the simulated peak in the observed week, but overestimates its height at approximately 16,758 cases. Thus the improvement in peak \emph{timing} relative to the old one-week-lag specification cannot be attributed to humidity alone; changing the lag and the fitting loss also matters. Humidity improves the training RMSE, the peak magnitude and the later-period RMSE in this particular retrospective comparison.
 
 The temperature--humidity configuration with a four-week meteorological lag gives a simulated peak of approximately 15,930 cases in the week of 11 February 2024, compared with the observed 15,067 on 18 February. Its fitted coefficients are $\beta_0\approx0.971$ day$^{-1}$, $\theta_T\approx0.301$ and $\theta_H\approx-0.384$, conditional on the fixed assumptions and training-period standardization. The peak height is therefore approximately 5.7\% higher than observed, with a one-week earlier peak.
 
