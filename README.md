@@ -1,5 +1,8 @@
 # LBRTI2102 — Dengue Rio : analyse 2024–2025
 
+## Rapport final scientifique — 2024–2025
+
+La [synthèse du rapport final](docs/RAPPORT_FINAL_LBRTI2102_2024_2025.md) récapitule les observations 2024–2025, les modèles SEIR, les erreurs, les résultats négatifs et la distinction entre comparaisons rétrospectives et véritable validation indépendante. Le rapport complet en anglais est compilé en **5 pages A4**, avec ses figures et ses tableaux de données dans un ZIP importable dans Overleaf fourni dans la conversation où il a été finalisé.\n\n
 **Adam Malila & Augustin Van Ingelgem — UCLouvain, Master bioingénieur 2026–2027**  
 Cours : **LBRTI2102 — Process-based Modelling in Bioscience Engineering**, professeur Emmanuel Hanert.
 
