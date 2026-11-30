@@ -62,7 +62,7 @@ python3 rio_external_validation.py --source local \
 
 ## Conception du test 2025
 
-- Calibration **uniquement sur 34 semaines de 2024**, avec `beta` constant et `beta` influencé par T + humidité + interaction (retard quatre semaines, choisi avant la validation 2025).
+- Calibration **uniquement sur 34 semaines de 2024** : modèle constant, modèle T + humidité + interaction (retard quatre semaines) et, **si la pluie corrigée de l'API est disponible**, un troisième modèle T + précipitations corrigées. Les coefficients sont ensuite figés pour 2025.
 - Standardisation à partir de **2024 uniquement** ; aucun réajustement des coefficients en 2025.
 - La **première semaine observée de 2025** sert à fixer l'état initial E/I de la nouvelle vague : il s'agit d'une **validation conditionnelle interannuelle**, pas d'une prévision entièrement aveugle faite en 2024.
 - Indicateurs : RMSE, MAE, biais, erreur temporelle du pic, erreur sur la hauteur.
