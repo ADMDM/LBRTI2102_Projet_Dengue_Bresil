@@ -1,0 +1,125 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs,graphicx,float,hyperref,siunitx}
+\usepackage{caption}
+\usepackage{microtype}
+\hypersetup{colorlinks=true,urlcolor=blue,citecolor=blue,linkcolor=black}
+\sisetup{detect-all}
+\title{\vspace{-1.2cm}\textbf{Climate-Driven Dengue Transmission in Rio de Janeiro}\\
+\large A Reduced SEIR Model: Numerical Solution, Calibration and Sensitivity Analysis}
+\author{Adam Malila \and Augustin Van Ingelgem\\
+\small UCLouvain --- LBRTI2102, Process-based Modelling in Bioscience Engineering\\
+\small Prof. Emmanuel Hanert --- Academic year 2026--2027}
+\date{Exploratory results from the 2024 epidemic wave}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We investigate whether incorporating environmental covariates into a reduced susceptible--exposed--infectious--removed (SEIR) model improves the description of weekly dengue notifications in the municipality of Rio de Janeiro (IBGE 3304557). We use 34 weeks between 7 January and 25 August 2024 (115,634 probable cases), fitting on 22 weeks and comparing on 12 subsequent weeks. The baseline uses constant effective transmission, while exploratory alternatives link transmission to temperature and relative humidity with weekly lags. Under fixed, illustrative initial conditions and biological rates, a temperature--humidity model with a four-week weather lag reduces the peak discrepancy from approximately five weeks in the earlier climate specification to one week in this exploratory fit. This finding \emph{does not constitute independent out-of-sample validation}, because multiple candidate variables and lags were inspected using the same epidemic wave. Historical precipitation totals were unavailable in the uploaded dataset. Our numerical results are conditional on simplifying assumptions and should not be interpreted as causal effects or operational forecasts.
+\end{abstract}
+
+\section{Introduction and research question}
+Dengue is a vector-borne infection whose transmission depends on human infection dynamics and the ecology of \emph{Aedes} mosquitoes. Weather is a plausible contributor to vector abundance, survival and the extrinsic incubation process; however, human case notifications alone do not identify each mechanism. The goal of this project is numerical and methodological: \emph{does introducing measured meteorological forcing into a reduced SEIR model improve the reproduction of observed weekly cases compared with a constant-transmission baseline?} We also examine peak timing, which can be missed despite low errors during a late declining phase.
+
+Our workflow follows the course sequence: system definition, assumptions, equations, numerical solution, inverse calibration, sensitivity analysis, validation and application \cite{hanert-course}.
+
+\section{System description and assumptions}
+We model one selected epidemic wave for the municipality of Rio de Janeiro, not the entire state. The human population is divided into four compartments: susceptible $S$, exposed but noninfectious $E$, infectious $I$ and removed $R$. Over this time window we assume a constant human population $N=S+E+I+R$, homogeneous mixing, and no waning of immunity within the single wave. Mosquitoes are \emph{not explicitly represented}; their aggregated contribution appears in an effective transmission rate $\beta(t)$. Multi-serotype immunity, mosquito demography, spatial heterogeneity and age structure are therefore omitted.
+
+\section{Governing equations and observation model}
+The governing ordinary differential equations are
+\begin{equation}\label{eq:seir}
+\begin{aligned}
+\frac{dS}{dt}&=-\beta(t)\frac{SI}{N},\\
+\frac{dE}{dt}&=\beta(t)\frac{SI}{N}-\sigma E,\\
+\frac{dI}{dt}&=\sigma E-\gamma I,\\
+\frac{dR}{dt}&=\gamma I.
+\end{aligned}
+\end{equation}
+Here $\sigma$ is the progression rate out of the exposed compartment and $\gamma$ is the recovery/removal rate (both in day$^{-1}$); thus $1/\sigma$ and $1/\gamma$ are mean durations in days. Summing the equations yields $dN/dt=0$.
+
+Reported cases per week are \emph{not} the instantaneous stock $I(t)$. We introduce a cumulative auxiliary counter $C$, which is \emph{not counted in} $N$:
+\begin{equation}
+\frac{dC}{dt}=\sigma E,\qquad \widehat y_k=\rho\left[C(t_{k+1})-C(t_k)\right],
+\end{equation}
+where $\rho$ is a fixed reporting fraction. This is a simplified proxy for reported symptom-onset cases: onset-to-reporting delays and heterogeneous ascertainment are not modeled.
+
+The baseline uses $\beta(t)=\beta_0$. An environmental alternative uses
+\begin{equation}\label{eq:forcing}
+\beta(t)=\beta_0\exp\left[\theta_T z_T(t-\tau)+\theta_H z_H(t-\tau)\right],
+\end{equation}
+where $z_T$ and $z_H$ are standardized temperature and relative humidity, respectively, and $\tau$ is an assumed lag. The exponential enforces $\beta>0$ but imposes a log-linear association. Standardization moments are estimated \emph{only using calibration weeks}; they are not recomputed on the later observations. Equation~\eqref{eq:forcing} is a semi-empirical external forcing, not a fully mechanistic vector model.
+
+\section{Data and quality control}
+The observed probable dengue cases originate from the InfoDengue time series disseminated through the Mosqlimate Sprint 2025 dataset. Meteorological variables come from the Copernicus ERA5 reanalysis aggregated by Mosqlimate \cite{mosqlimate-sprint}. We extract only Rio municipality (3304557). The dataset supplies 34 consecutive weeks of cases and additional preceding weather weeks required for lagged forcing. The population is $N=6{,}729{,}894$ for the 2024 municipality entry in the supplied population table.
+
+The uploaded \texttt{climate.csv.gz} contains temperature, humidity, thermal range and rainy days but \emph{does not contain} the documented weekly precipitation total \texttt{precip\_tot}; the available \texttt{precip\_med} is a mean precipitation rate (mm/h) and is not interchangeable with weekly rainfall depth (mm). The Mosqlimate climate API also documents corrected historical precipitation processing \cite{mosqlimate-climate}. Consequently, the main model reported here compares temperature and humidity; the original temperature-plus-rainfall question remains partly unresolved until corrected rainfall is retrieved. The rainy-day indicator, derived from precipitation processing, is tested only as an exploratory alternative.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.94\linewidth]{figures/01_observed_cases.png}
+\caption{Observed weekly probable dengue cases for Rio de Janeiro during the selected 2024 epidemic wave. The dashed line marks the start of the later comparison period.}
+\end{figure}
+
+\section{Numerical solution and parameter estimation}
+Equations~\eqref{eq:seir} are integrated with \texttt{scipy.integrate.solve\_ivp} using the explicit adaptive Runge--Kutta method RK45. The solver integrates one week at a time, keeping $\beta$ constant within each epidemiological week. Computational checks verify nonnegative states, nondecreasing cumulative count $C$, and the conservation of $S+E+I+R=N$ to numerical tolerance.
+
+The initial parameter scenario is $\sigma=0.2$ day$^{-1}$, $\gamma=0.2$ day$^{-1}$, $\rho=0.40$, susceptible fraction $S_0/N=0.20$, and $E_0=I_0=4{,}417.5$. \emph{These are illustrative assumptions rather than biological constants validated for Rio; parameter identifiability is a major limitation.} Given fixed initial conditions, the inverse problem estimates $\beta_0$ and the weather coefficients by minimizing the transformed least-squares objective
+\begin{equation}
+J(\mathbf p)=\sum_{k\in \mathrm{calibration}}\left(\sqrt{\widehat y_k+1}-\sqrt{y_k+1}\right)^2.
+\end{equation}
+The square-root transform is more peak-sensitive than a logarithmic discrepancy while reducing the domination of the largest count observations. Optimization uses bounded nonlinear least squares and deterministic multiple starts.
+
+The 22 calibration weeks include the February peak; the remaining 12 weeks occur during the epidemic decline. The latter constitute a chronological conditional hindcast because historical weather is supplied. Inspecting different covariates and lags with the same 2024 series means these 12 weeks are \emph{not an untouched test after model selection}; reported errors should therefore be considered exploratory.
+
+\section{Exploratory model comparisons}
+The observed peak was 15,067 weekly cases (18 February 2024), and the cumulative number of cases during the selected window was 115,634. Table~\ref{tab:models} provides comparisons under the same numerical assumptions and square-root calibration criterion.
+
+\begin{table}[htbp]
+\centering
+\caption{Exploratory model comparisons. RMSE values are cases per week. The later-period RMSE is \emph{not} an independent post-selection test. A positive peak offset means the simulated peak occurs later than observed.}
+\label{tab:models}
+\begin{tabular}{lrrr}
+\toprule
+Model and assumed lag & Train RMSE & Later RMSE & Peak offset\\
+\midrule
+Constant $\beta$, no weather & 4,635 & 1,914 & +6 weeks\\
+Mean temperature, lag 1 week & 3,452 & 352 & +5 weeks\\
+Mean temperature + humidity, lag 4 weeks & \textbf{1,987} & \textbf{181} & \textbf{$-1$ week}\\
+Temperature + humidity + rainy days, lag 0 (expl.) & 1,603 & 285 & 0 weeks\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The temperature--humidity configuration with a four-week meteorological lag gives a simulated peak of approximately 15,930 cases in the week of 11 February 2024, compared with the observed 15,067 on 18 February. Its fitted coefficients are $\beta_0\approx0.971$ day$^{-1}$, $\theta_T\approx0.301$ and $\theta_H\approx-0.384$, conditional on the fixed assumptions and training-period standardization. The peak height is therefore approximately 5.7\% higher than observed, with a one-week earlier peak.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.94\linewidth]{figures/03_model_comparison.png}
+\caption{Weekly case observations (black) and three SEIR fits. The improved peak alignment of the temperature--humidity model is exploratory and does not establish a causal humidity effect.}
+\end{figure}
+
+One caution is that the later 12 weeks have small observed case counts. Even a trivial forecast of zero cases yields a later-period RMSE of approximately 378 cases/week. A low score on this declining tail should \emph{not} be taken to imply accurate reproduction of the February peak or a reliable forecast at epidemic onset.
+
+\section{Sensitivity analysis and model application}
+We performed one-at-a-time sensitivity checks, perturbing each of $\sigma,\gamma,\rho,S_0/N,E_0,I_0$ by $\pm10\%$, keeping the estimated transmission coefficients fixed. This analysis identifies which assumptions affect peak timing, peak magnitude and total cases. Because the parameters are not re-estimated after perturbation, this is a local conditional sensitivity analysis rather than confidence interval estimation or global identifiability analysis.
+
+Potential applications should focus on \emph{conditional, within-range scenarios}, such as how simulated trajectories respond to measured weather under the same model assumptions. We cannot interpret a hypothetical temperature change as a causal intervention or claim a climate-change projection.
+
+\section{Discussion and limitations}
+The observed association between meteorological inputs and the dengue epidemic is consistent with the plausibility of weather-sensitive vector processes; nevertheless, the current result cannot distinguish meteorological effects from correlated seasonality, mosquito dynamics, changes in reporting, serotype composition, immunity or interventions. One epidemic wave and a small training window are insufficient to identify many parameter combinations independently.
+
+Several candidate models fitted the calibration curve more closely yet became unstable in the later period. This demonstrates that adding variables can overfit the series. In particular, rainy-day features rely on precipitation processing that requires source verification; we do not adopt them in the principal exploratory conclusion.
+
+\section{Conclusion and next steps}
+A reduced SEIR model forced by temperature and humidity can reproduce the timing of the 2024 Rio peak more closely than the earlier weather and constant-transmission specifications in an exploratory analysis. Under the currently fixed assumptions, the simulated peak is one week early. However, the comparison has involved repeated examination of the same observations; it therefore needs confirmation on new data before a claim of improved independent predictive performance can be made. The project should next (i) retrieve corrected weekly precipitation, (ii) justify latent and infectious durations and initial susceptibility, (iii) predefine candidate models and calibration losses, and (iv) perform external validation on an independent epidemic period. These tasks are necessary before drawing robust epidemiological conclusions.
+
+\begin{thebibliography}{9}
+\bibitem{hanert-course} E. Hanert. \emph{Process-based Modelling in Bioscience Engineering}. UCLouvain, LBRTI2102, Lectures 3--5, 2026--2027 (course handouts).
+\bibitem{mosqlimate-sprint} Mosqlimate Project. \emph{Data documentation --- 2025 Sprint}. \url{https://sprint.mosqlimate.org/data/2025/} (accessed November 2026).
+\bibitem{mosqlimate-climate} Mosqlimate Project. \emph{Climate API documentation}, including the \texttt{precip\_fixed} option. \url{https://api.mosqlimate.org/docs/datastore/GET/climate/} (accessed November 2026).
+\bibitem{hethcote} H. W. Hethcote. The mathematics of infectious diseases. \emph{SIAM Review}, 42(4):599--653, 2000.
+\end{thebibliography}
+
+\end{document}
