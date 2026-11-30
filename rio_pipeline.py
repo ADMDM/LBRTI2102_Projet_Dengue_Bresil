@@ -286,7 +286,8 @@ def compare_candidates(settings: Settings, weather: pd.DataFrame,
     *après avoir regardé* toutes leurs RMSE de validation invaliderait le test.
     """
     y = observed["cases"].to_numpy(float)
-    candidates = [("Sans météo", (), 0), ("T seule, 1 semaine", ("T",), 1)]
+    candidates = [("Sans météo", (), 0), ("T seule, 1 semaine", ("T",), 1),
+                  ("T seule, 4 semaines", ("T",), 4)]
     candidates += [("T+H",("T","H"),lag) for lag in range(5)]
     candidates += [("Tmin+H",("Tmin","H"),lag) for lag in range(5)]
     candidates += [("T+H+jours pluvieux [exploratoire]",("T","H","Rdays"),lag)
@@ -361,7 +362,7 @@ def create_figures(weather:pd.DataFrame, obs:pd.DataFrame, details:dict,
 
     fig,ax=plt.subplots(figsize=(11,5))
     ax.plot(dates,y,marker="o",color="black",linewidth=2,label="Observations")
-    for name in ["Sans météo / lag=0", "T seule, 1 semaine / lag=1", selected_key]:
+    for name in ["Sans météo / lag=0", "T seule, 4 semaines / lag=4", selected_key]:
         if name in details:
             pred=details[name]["fit"]["simulation"]["weekly_cases"]
             ax.plot(dates,pred,label=name)
