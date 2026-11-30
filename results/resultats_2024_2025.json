@@ -1,0 +1,413 @@
+{
+  "project": "LBRTI2102 — dengue Rio de Janeiro 2024–2025",
+  "data_provenance": {
+    "source": "ZIP de résultats 2025 fourni par les étudiants ; casos, temp_med et rel_humid_med, Rio 3304557",
+    "file": "/mnt/data/LBRTI2102_Dengue_Rio_FINAL/data/rio_2023_2025_weekly.csv",
+    "sha256": "12ae30bf6aad4f0a775bffeb341a9a387724040e2b31d1a650616f193dae6beb",
+    "rows": 106,
+    "first_date": "2023-09-17",
+    "last_date": "2025-09-21",
+    "rainfall_excluded": "historical rain quality uncertain"
+  },
+  "original_2025_audit": {
+    "models": {
+      "constant_SEIR": {
+        "RMSE": 263.65859062333624,
+        "MAE": 217.42534990015727,
+        "bias": 179.40569539808214,
+        "peak_date_error_weeks": 28,
+        "peak_height_error_pct": -17.7119610104213,
+        "observed_total": 9088.0,
+        "predicted_total": 15008.387948136711,
+        "total_error_pct": 65.14511386594093
+      },
+      "temperature_humidity_interaction_SEIR": {
+        "RMSE": 64376.449385298074,
+        "MAE": 16292.180140915676,
+        "bias": 16037.397580475455,
+        "peak_date_error_weeks": 5,
+        "peak_height_error_pct": 54996.33105609803,
+        "observed_total": 9088.0,
+        "predicted_total": 538322.12015569,
+        "total_error_pct": 5823.438822135674
+      }
+    },
+    "climate_peak_cases": 346004.9590322957,
+    "climate_peak_date": "2025-03-16",
+    "max_climate_beta_day_inverse": 61.26262812389143,
+    "max_climate_beta_date": "2025-03-16",
+    "stored_assumptions": {
+      "N": 6729894,
+      "sigma": 0.2,
+      "gamma": 0.2,
+      "rho": 0.4,
+      "susceptible_fraction": 0.2
+    }
+  },
+  "year_comparison": {
+    "2024_total": 115634.0,
+    "2025_total": 9333.0,
+    "2024_peak": 15067.0,
+    "2025_peak": 628.0,
+    "2024_peak_date": "2024-02-18",
+    "2025_peak_date": "2025-02-09"
+  },
+  "model_protocol": {
+    "calibration_window_2024": [
+      "2024-01-07",
+      "2024-08-25"
+    ],
+    "internal_selection_2024": "22 semaines calibration + 12 semaines validation",
+    "2025_evaluation_window": [
+      "2025-01-05",
+      "2025-08-24"
+    ],
+    "validation_2025_weeks_scored": 33,
+    "initialization": "Première semaine de chaque saison observée ; non notée pour 2025",
+    "weather": "rétrospective observée, non prédite",
+    "lag_selection": "exclusivement 2024, après exploration antérieure",
+    "assumptions": {
+      "N": 6729894.0,
+      "sigma": 0.2,
+      "gamma": 0.2,
+      "rho": 0.4,
+      "susceptible_fraction": 0.2
+    },
+    "selection_family": "SEIR T+H+interaction",
+    "number_of_internally_tested_specs": 14,
+    "non_independence_notice": "Les nouvelles spécifications sont choisies par validation interne 2024, mais ont été étudiées après connaissance des résultats 2025 : comparaison 2025 EXPLORATOIRE/POST-HOC et conditionnelle, PAS une validation externe prospective indépendante."
+  },
+  "conditional_models_2025": {
+    "SEIR T+H": {
+      "spec": {
+        "name": "SEIR T+H",
+        "features": [
+          "T",
+          "H"
+        ],
+        "lag": 4,
+        "ridge": 0.0,
+        "coefficient_bound": 0.45,
+        "max_beta": null
+      },
+      "fitted_2024_parameters": [
+        -0.206418399577895,
+        0.42236729814670015,
+        -0.43892782830467547
+      ],
+      "normalization_2024": {
+        "T": {
+          "mean": 24.350498319327727,
+          "std": 2.5174536975032544
+        },
+        "H": {
+          "mean": 77.70970504201681,
+          "std": 5.186838206065903
+        },
+        "trend": {
+          "mean": 16.5,
+          "std": 9.810708435174291
+        },
+        "feature_names": [
+          "T",
+          "H"
+        ],
+        "lag_weeks": 4
+      },
+      "training_2024_rmse": 1632.1714615633398,
+      "conditional_2025": {
+        "RMSE": 27005.99478384184,
+        "MAE": 10972.25463487173,
+        "bias": 10804.747250731756,
+        "peak_date_error_weeks": 8,
+        "peak_height_error_pct": 15014.918256484894,
+        "total_error_pct": 3923.378733210255,
+        "predicted_total": 365644.65927414794,
+        "observed_total": 9088.0
+      },
+      "max_beta_2025": 6.529979375561128,
+      "flag_extreme_beta_gt3": true,
+      "flag_peak_gt10x_observed": true
+    },
+    "SEIR température": {
+      "spec": {
+        "name": "SEIR température",
+        "features": [
+          "T"
+        ],
+        "lag": 4,
+        "ridge": 0.0,
+        "coefficient_bound": 0.45,
+        "max_beta": null
+      },
+      "fitted_2024_parameters": [
+        -0.2419765784714609,
+        0.44999999024154347
+      ],
+      "normalization_2024": {
+        "T": {
+          "mean": 24.350498319327727,
+          "std": 2.5174536975032544
+        },
+        "H": {
+          "mean": 77.70970504201681,
+          "std": 5.186838206065903
+        },
+        "trend": {
+          "mean": 16.5,
+          "std": 9.810708435174291
+        },
+        "feature_names": [
+          "T"
+        ],
+        "lag_weeks": 4
+      },
+      "training_2024_rmse": 3435.094781183334,
+      "conditional_2025": {
+        "RMSE": 838.4675027531639,
+        "MAE": 514.6083563048119,
+        "bias": 403.0058689071733,
+        "peak_date_error_weeks": 8,
+        "peak_height_error_pct": 275.207463901831,
+        "total_error_pct": 146.33795856004312,
+        "predicted_total": 22387.19367393672,
+        "observed_total": 9088.0
+      },
+      "max_beta_2025": 1.9175013557508283,
+      "flag_extreme_beta_gt3": false,
+      "flag_peak_gt10x_observed": false
+    },
+    "SEIR T+H+température²": {
+      "spec": {
+        "name": "SEIR T+H+température²",
+        "features": [
+          "T",
+          "H",
+          "T2"
+        ],
+        "lag": 0,
+        "ridge": 0.0,
+        "coefficient_bound": 0.45,
+        "max_beta": null
+      },
+      "fitted_2024_parameters": [
+        0.020607508676970983,
+        0.11449695702549861,
+        -0.0349671639853334,
+        0.25239504123961004
+      ],
+      "normalization_2024": {
+        "T": {
+          "mean": 23.77590672268908,
+          "std": 2.750136768888024
+        },
+        "H": {
+          "mean": 77.23915966386555,
+          "std": 5.5168852247121025
+        },
+        "trend": {
+          "mean": 16.5,
+          "std": 9.810708435174291
+        },
+        "feature_names": [
+          "T",
+          "H",
+          "T2"
+        ],
+        "lag_weeks": 0
+      },
+      "training_2024_rmse": 2405.0001359097396,
+      "conditional_2025": {
+        "RMSE": 4555.712699442143,
+        "MAE": 3145.0865650989304,
+        "bias": 3145.0865650989304,
+        "peak_date_error_weeks": 4,
+        "peak_height_error_pct": 1780.2761611807257,
+        "total_error_pct": 1142.0318733303773,
+        "predicted_total": 112875.8566482647,
+        "observed_total": 9088.0
+      },
+      "max_beta_2025": 3.0827702845241016,
+      "flag_extreme_beta_gt3": true,
+      "flag_peak_gt10x_observed": true
+    },
+    "SEIR tendance": {
+      "spec": {
+        "name": "SEIR tendance",
+        "features": [
+          "trend"
+        ],
+        "lag": 0,
+        "ridge": 5.0,
+        "coefficient_bound": 0.45,
+        "max_beta": null
+      },
+      "fitted_2024_parameters": [
+        -0.25063889910993764,
+        -0.3928892810606728
+      ],
+      "normalization_2024": {
+        "T": {
+          "mean": 23.77590672268908,
+          "std": 2.750136768888024
+        },
+        "H": {
+          "mean": 77.23915966386555,
+          "std": 5.5168852247121025
+        },
+        "trend": {
+          "mean": 16.5,
+          "std": 9.810708435174291
+        },
+        "feature_names": [
+          "trend"
+        ],
+        "lag_weeks": 0
+      },
+      "training_2024_rmse": 1724.874456812021,
+      "conditional_2025": {
+        "RMSE": 724.4489322570338,
+        "MAE": 517.9094638667984,
+        "bias": 475.8951944207642,
+        "peak_date_error_weeks": 4,
+        "peak_height_error_pct": 188.39208385840308,
+        "total_error_pct": 172.80525325577926,
+        "predicted_total": 24792.541415885218,
+        "observed_total": 9088.0
+      },
+      "max_beta_2025": 1.5070232271974957,
+      "flag_extreme_beta_gt3": false,
+      "flag_peak_gt10x_observed": false
+    },
+    "SEIR humidité": {
+      "spec": {
+        "name": "SEIR humidité",
+        "features": [
+          "H"
+        ],
+        "lag": 0,
+        "ridge": 0.0,
+        "coefficient_bound": 0.45,
+        "max_beta": null
+      },
+      "fitted_2024_parameters": [
+        -0.03772793190693594,
+        0.2619594053377817
+      ],
+      "normalization_2024": {
+        "T": {
+          "mean": 23.77590672268908,
+          "std": 2.750136768888024
+        },
+        "H": {
+          "mean": 77.23915966386555,
+          "std": 5.5168852247121025
+        },
+        "trend": {
+          "mean": 16.5,
+          "std": 9.810708435174291
+        },
+        "feature_names": [
+          "H"
+        ],
+        "lag_weeks": 0
+      },
+      "training_2024_rmse": 3824.5880950453593,
+      "conditional_2025": {
+        "RMSE": 197.9745220057108,
+        "MAE": 154.92873871714775,
+        "bias": -144.10935881860456,
+        "peak_date_error_weeks": -4,
+        "peak_height_error_pct": -38.88845598310479,
+        "total_error_pct": -52.328442352706325,
+        "predicted_total": 4332.391158986049,
+        "observed_total": 9088.0
+      },
+      "max_beta_2025": 1.3674443708422455,
+      "flag_extreme_beta_gt3": false,
+      "flag_peak_gt10x_observed": false
+    },
+    "SEIR constant": {
+      "spec": {
+        "name": "SEIR constant",
+        "features": [],
+        "lag": 0,
+        "ridge": 0.0,
+        "coefficient_bound": 0.45,
+        "max_beta": null
+      },
+      "fitted_2024_parameters": [
+        0.030728953622018416
+      ],
+      "normalization_2024": {
+        "T": {
+          "mean": 23.77590672268908,
+          "std": 2.750136768888024
+        },
+        "H": {
+          "mean": 77.23915966386555,
+          "std": 5.5168852247121025
+        },
+        "trend": {
+          "mean": 16.5,
+          "std": 9.810708435174291
+        },
+        "feature_names": [],
+        "lag_weeks": 0
+      },
+      "training_2024_rmse": 4048.7553963413,
+      "conditional_2025": {
+        "RMSE": 263.71042556402256,
+        "MAE": 217.4694931767435,
+        "bias": 179.454541921143,
+        "peak_date_error_weeks": 28,
+        "peak_height_error_pct": -17.69711835813897,
+        "total_error_pct": 65.16285082964039,
+        "predicted_total": 15009.999883397719,
+        "observed_total": 9088.0
+      },
+      "max_beta_2025": 1.0312059613629594,
+      "flag_extreme_beta_gt3": false,
+      "flag_peak_gt10x_observed": false
+    }
+  },
+  "persistence_one_step_not_comparable": {
+    "RMSE": 60.445066470358526,
+    "MAE": 43.78787878787879,
+    "bias": 5.363636363636363,
+    "peak_date_error_weeks": 1,
+    "peak_height_error_pct": 0.0,
+    "observed_total": 9088.0,
+    "predicted_total": 9265.0,
+    "total_error_pct": 1.9476232394366197
+  },
+  "recommendations": [
+    "Ne pas utiliser les coefficients climatiques 2024 comme prévision 2025.",
+    "Comparer les modèles sur une nouvelle période 2026 non encore utilisée.",
+    "Contrôler sérotypes, immunité, fraction sensible initiale, déclaration et intervention.",
+    "Tester précipitations corrigées de source vérifiable dans une analyse séparée.",
+    "Envisager un modèle vectoriel SEIR-SEI si des données entomologiques existent.",
+    "Signaler explicitement les échecs et les performances post-hoc."
+  ],
+  "figure_files": [
+    "01_observations_2024_vs_2025.png",
+    "02_temperature.png",
+    "03_humidite.png",
+    "04_echec_ancien_modele_symlog.png",
+    "05_beta_excessif_ancien_modele.png",
+    "06_espace_meteo_2024_2025.png",
+    "07_classement_interne_2024.png",
+    "08_classement_rmse_2025.png",
+    "09_previsions_conditionnelles_non_extremes.png",
+    "10_tous_modeles_2025_symlog.png",
+    "11_cumul_2025.png",
+    "12_residus_2025.png",
+    "13_dispersion_pred_vs_obs.png",
+    "14_beta_nouveaux_modeles.png",
+    "15_pics_date_et_hauteur.png",
+    "16_sensibilite_hypotheses.png",
+    "17_stocks_seir_2025.png",
+    "18_conservation_population.png",
+    "19_persistance_un_pas.png"
+  ]
+}
