@@ -1,0 +1,66 @@
+{
+  "data_mode": "REAL",
+  "source": {
+    "source": "student-provided data_sprint_2025.zip (original local path redacted)",
+    "population_year": 2024,
+    "population": 6729894,
+    "lag_weeks": 1,
+    "source_case_column": "casos",
+    "source_temperature_column": "temp_med",
+    "source_precipitation_column": "precip_med",
+    "precipitation_method": "Approximation 168 * precip_med from legacy archive; NOT a validated corrected precipitation total, excluded from current conclusions"
+  },
+  "N": 6729894,
+  "train_weeks": 22,
+  "test_weeks": 12,
+  "lag_weeks": 1,
+  "fixed_assumptions": {
+    "sigma": 0.2,
+    "gamma": 0.2,
+    "rho": 0.4,
+    "susceptible_fraction": 0.2,
+    "initial_E": 4417.5,
+    "initial_I": 4417.5
+  },
+  "training_standardization": {
+    "mean_T": 25.438328571428574,
+    "std_T": 1.8388030227097543,
+    "mean_logP": 6.738089046729102,
+    "std_logP": 2.0088049506281536
+  },
+  "metrics": {
+    "baseline": {
+      "validation": {
+        "MAE": 1323.4585462342534,
+        "RMSE": 1337.2654471891858
+      },
+      "training": {
+        "MAE": 3209.6150724452777,
+        "RMSE": 4809.47380506662
+      }
+    },
+    "climate": {
+      "validation": {
+        "MAE": 305.19798051237984,
+        "RMSE": 331.7255740281503
+      },
+      "training": {
+        "MAE": 2340.5888461343666,
+        "RMSE": 3511.2907155785606
+      }
+    }
+  },
+  "model_parameters": {
+    "baseline": {
+      "beta0": 1.0584081610708758,
+      "theta_T": 0,
+      "theta_P": 0
+    },
+    "climate": {
+      "beta0": 0.8898595576978696,
+      "theta_T": 0.5590473779860553,
+      "theta_P": -0.07617902548829708
+    }
+  },
+  "scientific_status": "2024 historical run only; precipitation approximation invalid for scientific attribution. Do not mix with 2025 cross-year results."
+}
