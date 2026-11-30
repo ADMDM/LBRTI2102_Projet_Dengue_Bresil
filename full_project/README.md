@@ -71,7 +71,7 @@ Le script estime β0 (référence), puis β0, θT et θP (météo), grâce aux m
 
 Chaque exécution crée :
 - outputs/REAL/ pour les observations réelles ou outputs/SYNTHETIC_DEMO/ pour les tests.
-- Huit figures PNG, un CSV observations/prédictions, un CSV de sensibilité, un fichier JSON des paramètres et scores.
+- Huit figures PNG, une table légère rio_weekly_filtered.csv (Rio seulement), un CSV observations/prédictions, un CSV de sensibilité, un fichier JSON des paramètres et scores.
 - generated_results.tex : en mode DEMO **aucune valeur scientifique** n'est insérée dans le rapport.
 - LBRTI2102_Overleaf_Rio.zip : prêt à importer dans Overleaf.
 
