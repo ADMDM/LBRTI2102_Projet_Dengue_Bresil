@@ -13,7 +13,7 @@
 \author{Adam Malila \and Augustin Van Ingelgem\\
 \small UCLouvain --- LBRTI2102, Process-based Modelling in Bioscience Engineering\\
 \small Prof. Emmanuel Hanert --- Academic year 2026--2027}
-\date{2024 exploratory results; 2025 external validation pending}
+\date{Analysis updated 30 November 2026}
 \begin{document}
 \maketitle
 
@@ -205,12 +205,15 @@ observations.
 \IfFileExists{results_2025.tex}{
  \input{results_2025.tex}
 }{
- \noindent\textbf{Pending: complete observations not yet processed.}
- No 2025 results, peak dates or validation errors are asserted in
- this version. Running \texttt{rio\_external\_validation.py} on the
- IMDC-2026 case and climate CSV.GZ files, or against the API, will
- generate \texttt{cross\_year\_results.json}, weekly predictions
- and figures. Only verified outputs should be inserted here.
+ \noindent\textbf{Verified from the students' original 2025 result archive:}
+ The constant-transmission SEIR obtained RMSE 263.7 cases/week
+ (MAE 217.4) on the 33 scored 2025 weeks, but its peak was 28 weeks
+ too late. The temperature--humidity--interaction SEIR yielded RMSE
+ 64,376.4 (MAE 16,292.2), with a weekly peak prediction of
+ approximately 346,005 cases instead of 628 observed and a
+ transmission rate up to 61.3 day$^{-1}$. These results describe
+ conditional retrospective parameter transfer, not true prospective
+ forecasting. The new post-hoc models are reported separately below.
 }
 
 \IfFileExists{figures/01_2025_predictions.png}{
@@ -222,6 +225,60 @@ observations.
 }{\noindent\textit{2025 figure pending execution with complete
 observations; no placeholder values are generated.}\par}
 
+
+\subsection{Literature-guided post-hoc diagnostics}
+Following the unsuccessful transfer from 2024 to 2025, a subsequent
+review highlighted three distinct uncertainties: prior immunity and
+circulating serotypes, the mapping between infection and case
+notification, and extrapolation of an empirical monotone climate
+response. With surveillance incidence alone, initial susceptibility,
+under-reporting and transmission can be practically or structurally
+confounded \cite{bergstrom}. Thus, parameters such as $S_0/N$ and
+$\rho$ should not be freely interpreted as separately identified
+biological estimates.
+
+We consequently added three \emph{exploratory post-hoc} experiments:
+(i) a unimodal temperature proxy
+$G(T)=\exp[-(T-28)^2/(2\cdot 6^2)]$ combined with a bounded humidity
+transformation, (ii) a $5\times3$ sensitivity grid for initial
+susceptibility and reporting fraction, and (iii) illustrative
+zero-to-two-week reporting-delay kernels. The thermal optimum
+(28$^\circ$C), width (6$^\circ$C) and reporting-delay weights were
+chosen as \emph{scenarios}, not inferred from mosquito or notification
+records. Observational reporting delays have been demonstrated using
+dengue surveillance data from Rio de Janeiro \cite{bastos}, but a
+formal nowcast would require archived notification revisions.
+
+\begin{table}[htbp]\centering
+\caption{Illustrative 2025 conditional comparisons after the
+authors had already seen the 2025 outcomes. These post-hoc results are
+\emph{not} an independent test of generalisation.}
+\begin{tabular}{lrr}
+\toprule
+Model & RMSE 2025 & Peak timing error\\
+ & cases/week & weeks\\
+\midrule
+Original climate interaction & 64,376.4 & $+5$\\
+Constant-transmission SEIR & 263.7 & $+28$\\
+Relative humidity only & 198.0 & $-4$\\
+Unimodal temperature + bounded humidity & 106.0 & $-1$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The latter model is numerically more stable in 2025, but its
+internal-validation RMSE on the declining portion of 2024 was about
+453 cases/week versus about 133 cases/week for the older unbounded
+interaction. \textbf{We therefore cannot claim a newly validated
+winner}: the new functional form was devised after observing the
+previous 2025 failure. The illustrative notification delays hardly
+changed the constant-SEIR peak displacement, demonstrating that
+shifting notifications alone does not repair the process model.
+The most defensible next step is to freeze the specification and
+evaluate it against an additional season that has not informed
+model development, ideally with independent evidence on serotypes,
+immunity or surveillance processes \cite{mordecai}.
+
 \section{Conclusion and next steps}
 We retained the first model and its five-week peak discrepancy as
 a meaningful modelling failure, then compared fifty richer SEIR
@@ -230,11 +287,13 @@ the observed and modelled 2024 peak weeks and reduced retrospective
 errors, but its apparent advantage was discovered on the same wave.
 Consequently these results remain exploratory. The new canonical
 notebook implements conditional interannual transfer to 2025 with
-frozen 2024 coefficients and strict precipitation provenance. Its
-external results remain pending until complete 2025 observations are
-actually processed. A negative result on unseen weeks would be a
-scientifically valid finding. Better data, identifiability checks and
-repeated chronological validation have priority over a more complex
+frozen 2024 coefficients and strict precipitation provenance. The actual 2025 data reveal a severe
+failure of generalisation by the original climatic formulation.
+Additional bounded-climate and reporting/immunity sensitivity tests
+are informative but were specified after inspection of 2025 and
+therefore remain post-hoc diagnostics rather than independent
+validation. Better data, identifiability checks, and evaluation on
+a further genuinely unseen period have priority over a more complex
 unidentifiable vector model.
 
 \begin{thebibliography}{9}
@@ -250,6 +309,19 @@ P. C. Peiter. Analysis of climate factors and dengue incidence in the
 metropolitan region of Rio de Janeiro, Brazil. \emph{PLOS ONE},
 16:e0251403, 2021. \url{https://doi.org/10.1371/journal.pone.0251403}.
 \bibitem{hethcote} H. W. Hethcote. The mathematics of infectious diseases. \emph{SIAM Review}, 42(4):599--653, 2000.
+\bibitem{bergstrom} F. Bergstr{\"o}m, M. Favero and T. Britton.
+Identifiability in Epidemic Models with Prior Immunity and Under-Reporting.
+\emph{Bulletin of Mathematical Biology}, 88:90, 2026.
+\url{https://doi.org/10.1007/s11538-026-01656-w}.
+\bibitem{bastos} L. S. Bastos et al.
+A modelling approach for correcting reporting delays in disease surveillance data.
+\emph{Statistics in Medicine}, 38:4363--4377, 2019.
+\url{https://doi.org/10.1002/sim.8303}.
+\bibitem{mordecai} E. A. Mordecai et al.
+Detecting the impact of temperature on transmission of Zika, dengue, and
+chikungunya using mechanistic models.
+\emph{PLOS Neglected Tropical Diseases}, 11:e0005568, 2017.
+\url{https://doi.org/10.1371/journal.pntd.0005568}.
 \end{thebibliography}
 
 \end{document}
