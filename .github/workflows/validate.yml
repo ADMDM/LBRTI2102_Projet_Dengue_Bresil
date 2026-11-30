@@ -1,0 +1,35 @@
+name: Validate canonical notebook and cross-year module
+
+on:
+  push:
+    paths:
+      - "rio_external_validation.py"
+      - "notebooks/Dengue_Rio.ipynb"
+      - "tests/test_external_2025.py"
+      - ".github/workflows/validate.yml"
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install scientific dependencies
+        run: python -m pip install numpy pandas scipy matplotlib requests nbformat
+      - name: Validate notebook JSON schema
+        run: |
+          python - <<'PY'
+          import nbformat
+          p="notebooks/Dengue_Rio.ipynb"
+          nb=nbformat.read(p,as_version=4)
+          nbformat.validate(nb)
+          assert len(nb.cells)>=35
+          print("Notebook valid:",len(nb.cells),"cells")
+          PY
+      - name: Run numerical and data-quality unit tests
+        env:
+          MPLBACKEND: Agg
+        run: python -m unittest discover -s tests -p 'test_external_2025.py' -v
