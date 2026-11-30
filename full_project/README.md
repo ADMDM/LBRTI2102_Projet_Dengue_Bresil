@@ -23,6 +23,8 @@ Seulement **trois fichiers**, accessibles dans le ZIP 2025 de ~471 Mo :
 
 Il faut le **code géographique 3304557**, et non les séries de l'État entier de Rio. La lecture se fait par blocs, directement dans le ZIP. Ne pas tout décompresser, ni charger tout le Brésil dans pandas.
 
+**Attention, qualité des précipitations (édition Sprint 2025)** : l'archive `climate.csv.gz` fournie ne contient pas la colonne `precip_tot` pourtant indiquée dans la documentation. Le lecteur accepte provisoirement `precip_med` (taux moyen en mm/h) et calcule une **approximation** de pluie hebdomadaire `168 × precip_med` (mm sur sept jours), en affichant un avertissement. Cette conversion **ne corrige pas** les erreurs historiques de traitement ERA5-Land documentées par Mosqlimate. Avant toute conclusion scientifique, remplacer cette approximation par les séries de précipitations corrigées de l'API Mosqlimate (`precip_fixed=true`) et contrôler la période, la couverture et les unités. Les résultats obtenus sans cette correction sont exploratoires.
+
 La documentation 2026 mentionne les fichiers correspondants avec **datasus_population_2001_2025.csv.gz**. Les données 2026 recensées dans le catalogue peuvent être partielles ; ne pas supposer que l'année est complète sans contrôle.
 
 Source des archives : https://sprint.mosqlimate.org/data/2025/ et https://sprint.mosqlimate.org/data/
