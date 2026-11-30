@@ -514,6 +514,8 @@ def run_analysis(mode="real", source="data/raw/data_sprint_2025.zip",
     scenarios=scenario_curves(cfg,zT,zP,wave,climate,norm)
     destination=Path(out_dir)/("REAL" if mode=="real" else "SYNTHETIC_DEMO")
     make_figures(wave,cfg,ntrain,baseline,climate,zT,zP,sens,scenarios,destination)
+    # Small, municipality-only table that can be shared for independent audit.
+    wave.to_csv(destination/"rio_weekly_filtered.csv",index=False)
     comparison=pd.DataFrame({"week_start":wave["date"],"epiweek":wave["epiweek"],
         "observed":observed,"pred_baseline":baseline["simulation"]["weekly_cases"],
         "pred_climate":climate["simulation"]["weekly_cases"],
