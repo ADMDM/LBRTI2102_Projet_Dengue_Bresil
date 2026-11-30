@@ -186,6 +186,12 @@ are fitted on 34 weeks of 2024 and evaluated on the analogous 34 weeks
 of 2025 without refitting their transmission parameters. All
 standardisation moments are fixed using 2024 only.
 
+When corrected precipitation from the Mosqlimate API has been verified,
+a third pre-specified variant (temperature plus log-transformed corrected
+rainfall) is evaluated using the same fixed four-week lag. It is not
+fitted or selected on 2025. Legacy archive rainfall is never included
+in this variant.
+
 To initialize the second epidemic wave, the first observed week of
 2025 is used as a seed for $E_0$ and $I_0$. Consequently the experiment
 is a \emph{conditional interannual parameter transfer}, \textbf{not}
