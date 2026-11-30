@@ -1,0 +1,47 @@
+name: LBRTI2102 Dengue project checks
+
+on:
+  push:
+    paths:
+      - "full_project/**"
+      - ".github/workflows/validate-dengue-project.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  numerical-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r full_project/requirements.txt
+      - name: Unit tests on synthetically constructed small datasets
+        run: |
+          cd full_project
+          python -m unittest discover -s tests -v
+      - name: Execute demo pipeline
+        run: |
+          cd full_project
+          python rio_pipeline.py --mode demo
+      - name: Execute notebook DEMO top-to-bottom
+        run: |
+          cd full_project
+          jupyter nbconvert --to notebook --execute \
+            notebooks/01_Modelisation_Dengue_Rio.ipynb \
+            --output /tmp/LBRTI2102_Dengue_executed.ipynb \
+            --ExecutePreprocessor.timeout=900
+      - name: Upload demonstration notebook and figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: LBRTI2102-synthetic-demo-not-real-observations
+          path: |
+            /tmp/LBRTI2102_Dengue_executed.ipynb
+            full_project/outputs/SYNTHETIC_DEMO/*.png
+          retention-days: 10
