@@ -1,0 +1,82 @@
+{
+  "method": "2024 calibration -> 2025 conditional transfer; 2025 week 1 seeds E/I",
+  "warning": "NOT a fully prospective forecast; parameters frozen, initial 2025 week observed for seeding and excluded from scoring.",
+  "validation_weeks_scored": 33,
+  "train_start": "2024-01-07",
+  "train_end": "2024-08-25",
+  "test_start": "2025-01-05",
+  "test_end": "2025-08-24",
+  "lag_weeks": 4,
+  "normalizer_training_2024": {
+    "means": [
+      24.350498319327727,
+      77.70970504201681
+    ],
+    "stds": [
+      2.5174536975032544,
+      5.186838206065903
+    ]
+  },
+  "fixed_assumptions": {
+    "N": 6729894,
+    "sigma": 0.2,
+    "gamma": 0.2,
+    "rho": 0.4,
+    "susceptible_fraction": 0.2
+  },
+  "provenance": {
+    "cases_column": "casos",
+    "temperature_column": "temp_med",
+    "humidity_column": "rel_humid_med",
+    "rainfall_column": null,
+    "rainfall_corrected_verified": false,
+    "source": "FTP",
+    "municipality": 3304557,
+    "script_url": "https://raw.githubusercontent.com/ADMDM/LBRTI2102_Projet_Dengue_Bresil/main/rio_external_validation.py",
+    "script_sha256": "1bbc25077ad0fccb23b0db35b8c022072c6d35c5eda1ff4cfb6de88a4f530e9f",
+    "download_utc": "2026-11-30T16:39:40.258572+00:00"
+  },
+  "models": {
+    "constant_SEIR": {
+      "parameters": [
+        0.030720357192792275
+      ],
+      "training_2024": {
+        "RMSE": 4048.793490278913,
+        "MAE": 2395.3514546449387,
+        "bias": -1416.9535672297625,
+        "peak_date_error_weeks": -1,
+        "peak_height_error_pct": -82.41976101348547
+      },
+      "conditional_transfer_2025": {
+        "RMSE": 263.65859062333624,
+        "MAE": 217.42534990015727,
+        "bias": 179.40569539808214,
+        "peak_date_error_weeks": 28,
+        "peak_height_error_pct": -17.7119610104213
+      }
+    },
+    "temperature_humidity_interaction_SEIR": {
+      "parameters": [
+        -0.24766965927495982,
+        0.2227077563685788,
+        0.15403978028969995,
+        -0.7743926519485862
+      ],
+      "training_2024": {
+        "RMSE": 497.1882137227356,
+        "MAE": 336.25989217895386,
+        "bias": 24.13234064424537,
+        "peak_date_error_weeks": 0,
+        "peak_height_error_pct": 2.816933276839969
+      },
+      "conditional_transfer_2025": {
+        "RMSE": 64376.449385298074,
+        "MAE": 16292.180140915676,
+        "bias": 16037.397580475455,
+        "peak_date_error_weeks": 5,
+        "peak_height_error_pct": 54996.33105609803
+      }
+    }
+  }
+}
