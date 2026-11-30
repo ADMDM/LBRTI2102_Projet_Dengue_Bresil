@@ -3,7 +3,8 @@ LBRTI2102 — External validation 2024 -> 2025, Rio de Janeiro municipality.
 Authors: Adam Malila and Augustin Van Ingelgem.
 
 Scientific design:
-  - Two pre-specified human SEIR variants (constant beta, T+RH+interaction, lag=4).
+  - Two core human SEIR variants (constant beta, T+RH+interaction, lag=4).
+  - When API rain is verified: third pre-specified T+corrected rainfall variant.
   - Fit ONLY 2024. Transfer beta parameters unchanged to 2025.
   - 2025 conditional evaluation: the first 2025 count initializes E and I,
     so this is not a forecast made in 2024.
@@ -168,8 +169,11 @@ def clean_sources(cases: pd.DataFrame, climate: pd.DataFrame,
     joined["humidity_lag"] = joined["humidity_pct"].shift(LAG_WEEKS)
     if "rainfall_mm" in joined and rainfall_verified:
         joined["rainfall_mm"] = pd.to_numeric(joined["rainfall_mm"], errors="coerce")
+        if joined["rainfall_mm"].isna().any():
+            raise ValueError("Missing corrected rainfall; cannot model its effect")
         if (joined["rainfall_mm"] < 0).any():
             raise ValueError("Negative corrected rainfall")
+        joined["rainfall_lag"] = joined["rainfall_mm"].shift(LAG_WEEKS)
     return joined, {
         "cases_column": ay, "temperature_column": bt,
         "humidity_column": bh,
@@ -249,26 +253,26 @@ def beta_series(x: np.ndarray, parameters: np.ndarray) -> np.ndarray:
     return float(np.exp(parameters[0]))*np.exp(exponent)
 
 
-def fit_2024(population: float, obs: pd.DataFrame, x: np.ndarray,
-             climate: bool):
+def fit_2024(population: float, obs: pd.DataFrame, x: np.ndarray):
     y = obs.cases.to_numpy(float)
-    z = x if climate else x[:, :0]
+    z = np.asarray(x, dtype=float)
+    n_features = z.shape[1]
     def objective(parameters):
         try:
             pred = simulate(population, y[0], beta_series(z, parameters))
             return np.sqrt(np.maximum(pred, 0)+1)-np.sqrt(y+1)
         except (ValueError, ArithmeticError, RuntimeError, OverflowError):
             return np.full(len(y), 1e4)
-    lower = [np.log(.01)] + ([-1.2]*3 if climate else [])
-    upper = [np.log(3)] + ([1.2]*3 if climate else [])
+    lower = [np.log(.01)] + [-1.2]*n_features
+    upper = [np.log(3)] + [1.2]*n_features
     results = []
     for start_beta in (0.25, 0.6, 1.0):
-        initial = [np.log(start_beta)] + ([0]*3 if climate else [])
+        initial = [np.log(start_beta)] + [0]*n_features
         results.append(least_squares(objective, initial, bounds=(lower,upper),
                                      max_nfev=150))
     best = min(results, key=lambda a: float(np.dot(a.fun, a.fun)))
     if not best.success:
-        warnings.warn(f"2024 optimizer {('climate' if climate else 'baseline')} "
+        warnings.warn(f"2024 optimizer ({n_features} covariates) "
                       f"not converged: {best.message}")
     return best.x
 
@@ -291,13 +295,33 @@ def run_cross_year(data: pd.DataFrame, out_dir: str | Path,
     if not (train.date.max() < test.date.min()):
         raise ValueError("Chronological leakage: test must follow train")
     x_train,x_test,norm = predictors(train,test)
+    candidates = [
+        ("constant_SEIR", x_train[:, :0], x_test[:, :0]),
+        ("temperature_humidity_interaction_SEIR", x_train, x_test),
+    ]
+    if provenance and provenance.get("rainfall_corrected_verified"):
+        if "rainfall_lag" not in train or "rainfall_lag" not in test:
+            raise ValueError("Corrected lagged precipitation missing")
+        rain_train = np.log1p(train["rainfall_lag"].to_numpy(float))
+        rain_test = np.log1p(test["rainfall_lag"].to_numpy(float))
+        if not np.isfinite(rain_train).all() or not np.isfinite(rain_test).all():
+            raise ValueError("Corrected rainfall contains invalid/missing values")
+        rp_mean = float(rain_train.mean())
+        rp_sd = float(rain_train.std())
+        if rp_sd <= 1e-8:
+            warnings.warn("Rain has no training variability: omit T+corrected rain")
+        else:
+            norm["rain_mean_log1p"] = rp_mean
+            norm["rain_std_log1p"] = rp_sd
+            candidates.append((
+                "temperature_corrected_rain_SEIR",
+                np.column_stack([x_train[:, 0], (rain_train-rp_mean)/rp_sd]),
+                np.column_stack([x_test[:, 0], (rain_test-rp_mean)/rp_sd]),
+            ))
     models={}
     plots={}
-    for name,weather in [("constant_SEIR",False),
-                         ("temperature_humidity_interaction_SEIR",True)]:
-        fit = fit_2024(population,train,x_train,weather)
-        tr_x=x_train if weather else x_train[:,:0]
-        te_x=x_test if weather else x_test[:,:0]
+    for name,tr_x,te_x in candidates:
+        fit = fit_2024(population,train,tr_x)
         p_train=simulate(population,train.cases.iloc[0],beta_series(tr_x,fit))
         p_test=simulate(population,test.cases.iloc[0],beta_series(te_x,fit))
         models[name]={"parameters":fit.tolist(),
@@ -324,6 +348,9 @@ def run_cross_year(data: pd.DataFrame, out_dir: str | Path,
     ax.plot(test.date,plots["constant_SEIR"][1],ls="--",label="Constant SEIR")
     ax.plot(test.date,plots["temperature_humidity_interaction_SEIR"][1],
             label="T + RH + interaction SEIR")
+    if "temperature_corrected_rain_SEIR" in plots:
+        ax.plot(test.date,plots["temperature_corrected_rain_SEIR"][1],
+                label="T + corrected rainfall SEIR",alpha=.85)
     ax.set(title="Independent year 2025 — conditional transfer of 2024 parameters",
            xlabel="2025 epidemiological week",ylabel="Weekly probable cases")
     ax.legend();fig.autofmt_xdate();fig.tight_layout()
