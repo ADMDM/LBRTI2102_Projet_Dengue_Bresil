@@ -47,6 +47,8 @@ Le notebook peut être ouvert dans VS Code, même si le dossier de travail coura
 - Ancien modèle climatique dans `REAL.zip` : pic simulé cinq semaines tardif.
 - Modèle alternatif **température moyenne + humidité relative moyenne**, lag météo **4 semaines**, $\beta_0$, $\theta_T$, $\theta_H$ ajustés sur **22 semaines** avec une erreur en racines carrées : pic simulé semaine du **11 février 2024**, **15 930 cas** ; erreur de date **une semaine** ; RMSE sur les **12 semaines ultérieures** : **181 cas/semaine**.
 
+**Comparaison contrôlée à retard identique :** la température seule retardée de **4 semaines** place déjà le pic simulé exactement la semaine du 18 février, mais surestime sa hauteur (environ **16 758 cas**) et donne une RMSE de calibration plus élevée (**2 783** contre **1 987**). L'ajout d'humidité améliore l'ajustement et la hauteur, mais **ce n'est pas l'humidité seule qui corrige le décalage temporel de cinq semaines** : le choix du retard et de la fonction de coût interviennent aussi.
+
 **Scientifiquement :** cette RMSE est **exploratoire**, car plusieurs configurations ont déjà été examinées sur la même épidémie. Le pic se situe dans l'échantillon d'ajustement, et non dans la période de validation. Les 12 dernières semaines sont une phase de déclin : prévoir très peu de cas y produit déjà une RMSE relativement basse. Les coefficients météo ne prouvent aucun lien causal.
 
 ## Contenu
