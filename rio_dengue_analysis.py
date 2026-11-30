@@ -588,6 +588,107 @@ def sensitivity_fixed_2025(test:pd.DataFrame,model_obj:dict,
     return pd.DataFrame(scenarios)
 
 
+def run_consensus_diagnostics(out: Path, train: pd.DataFrame,
+                              test: pd.DataFrame, model_obj: dict,
+                              pars: BiologicalAssumptions,
+                              make_plots: bool = True) -> dict:
+    """Trois essais d'après Consensus, sans réajuster beta en 2025.
+
+    DIAGNOSTICS POST-HOC et non validation. S0/N et rho ne sont pas estimés.
+    Aucun kernel de notification ci-dessous ne provient de la surveillance Rio.
+    """
+    out=Path(out)
+    beta=np.asarray(model_obj['beta_2025'],float)
+    observations=test.cases.to_numpy(float)
+    source_seed=float(observations[0])
+    variation=[]
+    for susceptible in (0.05,0.10,0.20,0.30,0.40):
+        for rho in (0.20,0.40,0.60):
+            scenario=replace(pars,susceptible_fraction=susceptible,rho=rho)
+            pred=simulate_seir(beta,source_seed,scenario)['weekly_cases']
+            m=metrics(observations[1:],pred[1:])
+            variation.append({'susceptible_fraction_2025':susceptible,
+                             'reporting_fraction_2025':rho,
+                             'RMSE':m['RMSE'],'MAE':m['MAE'],
+                             'peak_error_weeks':m['peak_date_error_weeks'],
+                             'predicted_total_33':m['predicted_total'],
+                             'observed_total_33':m['observed_total']})
+    variation=pd.DataFrame(variation)
+    variation.to_csv(out/'20_scenarios_susceptibilite_declaration.csv',index=False)
+
+    onset=simulate_seir(beta,source_seed,pars)['weekly_cases']
+    # Les retards ci-dessous ne sont pas des distributions observées à Rio.
+    kernels={
+        'Aucun retard':(1.0,),
+        'Retard court (35% en semaine suivante)':(0.65,0.35),
+        'Retard réparti sur 2 semaines':(0.40,0.40,0.20),
+    }
+    delays=[]
+    for label,w in kernels.items():
+        observed_scen=reported_cases_with_delay(onset,w)
+        m=metrics(observations[2:],observed_scen[2:])
+        delays.append({'kernel':label,'weights':repr(w),
+                       'RMSE_32_comparable':m['RMSE'],
+                       'peak_error_weeks_32':m['peak_date_error_weeks'],
+                       'source':'scénario illustratif non mesuré à Rio'})
+    delays=pd.DataFrame(delays)
+    delays.to_csv(out/'21_scenarios_delai_notification.csv',index=False)
+
+    made=[]
+    if make_plots:
+        t=np.linspace(18,38,201)
+        fig,ax=plt.subplots(figsize=(8,4))
+        ax.plot(t,thermal_suitability(t),label='G(T), optimum fixé à 28 °C')
+        ax.axvspan(float(train.temperature_c.min()),float(train.temperature_c.max()),
+                   alpha=.12,label='Températures 2024')
+        ax.axvspan(float(test.temperature_c.min()),float(test.temperature_c.max()),
+                   alpha=.12,label='Températures 2025')
+        ax.set(xlabel='Température moyenne (°C)',ylabel='Aptitude relative (0–1)',
+               title='Réponse thermique unimodale hypothétique, non calibrée à Rio')
+        ax.legend(loc='lower center');ax.grid(alpha=.2)
+        fig.tight_layout();name='20_reponse_thermique_unimodale.png'
+        fig.savefig(out/name,dpi=150);plt.close(fig);made.append(name)
+
+        fig,ax=plt.subplots(figsize=(9,4.7))
+        mat=variation.pivot(index='susceptible_fraction_2025',
+                            columns='reporting_fraction_2025',values='RMSE')
+        im=ax.imshow(mat.to_numpy(),aspect='auto',origin='lower')
+        ax.set_xticks(np.arange(len(mat.columns)),labels=[f'{v:.2f}' for v in mat.columns])
+        ax.set_yticks(np.arange(len(mat.index)),labels=[f'{v:.2f}' for v in mat.index])
+        ax.set(xlabel='Fraction notifiée rho (scénario 2025)',
+               ylabel='Fraction susceptible S0/N (scénario 2025)',
+               title='RMSE 2025 : scénarios post-hoc, beta 2024 gelé')
+        fig.colorbar(im,ax=ax,label='RMSE 2025 (cas/semaine)')
+        fig.tight_layout();name='21_susceptibilite_et_declaration.png'
+        fig.savefig(out/name,dpi=150);plt.close(fig);made.append(name)
+
+        fig,ax=plt.subplots(figsize=(11,4.3))
+        ax.plot(test.date,observations,color='black',lw=2,label='Observations 2025')
+        for label,w in kernels.items():
+            ax.plot(test.date,reported_cases_with_delay(onset,w),label=label)
+        ax.set(xlabel='Semaine 2025',ylabel='Cas/semaine',
+               title='Hypothèses de délai de notification (non estimées)')
+        ax.legend(fontsize=8);fig.autofmt_xdate();fig.tight_layout()
+        name='22_delais_de_notification.png'
+        fig.savefig(out/name,dpi=150);plt.close(fig);made.append(name)
+
+    info={
+        'statut':'EXPLORATOIRE/POST-HOC ; pas une validation externe indépendante',
+        'observation':'les retards sont des kernels illustratifs, pas du nowcasting',
+        'susceptibility_identifiability':'S0/N, rho et beta sont confondus sur cas seuls',
+        'thermal_optimum_c_scenario':28.0,
+        'thermal_width_c_scenario':6.0,
+        'rainfall':'exclue : anciennes précipitations incertaines',
+        'susceptibility_scenarios':int(len(variation)),
+        'reporting_delay_scenarios':int(len(delays)),
+        'figure_files':made,
+    }
+    (out/'23_consensus_diagnostics.json').write_text(
+        json.dumps(info,ensure_ascii=False,indent=2),encoding='utf-8')
+    return {'scenarios_S0_rho':variation,'scenarios_delays':delays,
+            'metadata':info,'figures':made}
+
+
 def _figure(out:Path,filename:str):
     plt.tight_layout()
     path=out/filename
@@ -875,6 +976,13 @@ def run_analysis(data_path:Path|str=PROJECT_ROOT/'data'/'rio_2023_2025_weekly.cs
     if do_plots:
         fig_files=generate_figures(out,data,train,test,archived,inner,
                                    comparison,fit_models,sens)
+    # Diagnostics post-hoc : varier S0 et rho, illustrer des retards ;
+    # jamais de recalibration beta sur les observations 2025.
+    diagnostics=run_consensus_diagnostics(out,train,test,
+                                         fit_models['SEIR constant'],assumptions,
+                                         make_plots=do_plots)
+    fig_files.extend(diagnostics['figures'])
+    result['consensus_diagnostics']=diagnostics['metadata']
     result['figure_files']=fig_files
     summary=out/'resultats_2024_2025.json'
     summary.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -890,6 +998,7 @@ def run_analysis(data_path:Path|str=PROJECT_ROOT/'data'/'rio_2023_2025_weekly.cs
     return {'summary':result,'selection_2024':inner,
             'comparison_2025':comparison,'sensitivity':sens,
             'models':fit_models,'archived':archived,
+            'consensus_diagnostics':diagnostics,
             'train':train,'test':test,'figures':fig_files,'output_dir':out}
 
 
