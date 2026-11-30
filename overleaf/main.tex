@@ -9,11 +9,11 @@
 \hypersetup{colorlinks=true,urlcolor=blue,citecolor=blue,linkcolor=black}
 \sisetup{detect-all}
 \title{\vspace{-1.2cm}\textbf{Climate-Driven Dengue Transmission in Rio de Janeiro}\\
-\large A Reduced SEIR Model: Numerical Solution, Calibration and Sensitivity Analysis}
+\large A Reduced SEIR Model: 2024 Experiments and 2025 External Validation}
 \author{Adam Malila \and Augustin Van Ingelgem\\
 \small UCLouvain --- LBRTI2102, Process-based Modelling in Bioscience Engineering\\
 \small Prof. Emmanuel Hanert --- Academic year 2026--2027}
-\date{Exploratory results from the 2024 epidemic wave}
+\date{2024 exploratory results; 2025 external validation pending}
 \begin{document}
 \maketitle
 
@@ -115,13 +115,134 @@ The observed association between meteorological inputs and the dengue epidemic i
 
 Several candidate models fitted the calibration curve more closely yet became unstable in the later period. This demonstrates that adding variables can overfit the series. In particular, rainy-day features rely on precipitation processing that requires source verification; we do not adopt them in the principal exploratory conclusion.
 
+
+\section{Historical first attempt and expanded 50-model screening}
+The first modelling attempt combined mean temperature with historical
+precipitation, fitted a constant-$\beta$ comparator and reported a
+five-week difference between the simulated and observed February 2024
+peak. On the final twelve weeks, the initially recorded RMSE values
+were 1337.3 cases per week for constant transmission and 331.7 for
+climate forcing. These values belong to the initial optimisation
+protocol; they are not strictly comparable to all later calibrations,
+and the historical rain variable has since been flagged for
+data-quality problems.
+
+A later, more systematic exploration screened 50 SEIR specifications
+including temperature, humidity, interactions, temporal controls and
+pre-specified meteorological lags. The climate contender chosen by
+internal chronological cross-validation was
+\emph{temperature + humidity + temperature$\times$humidity at a
+four-week lag}. In its retrospective 2024 reconstruction, the fitted
+peak occurred in the same week as the observed peak: 15,882 modelled
+versus 15,067 reported cases (a 5.4\% peak-height overestimate).
+The recorded last-twelve-week RMSE was 132.9 cases/week. This is a
+\emph{post-hoc exploratory result}, not an untouched validation:
+the February peak belongs to the calibration block, and 2024 had
+already been used in model development.
+
+\begin{table}[htbp]\centering
+\caption{A record of successive experiments on the same 2024 series.
+Different calibration objectives and model classes prevent interpreting
+these differences as a single-variable causal effect.}
+\begin{tabular}{p{.43\linewidth}rr}
+\toprule
+Model or research stage & Last 12 weeks RMSE & Peak error\\
+ & cases/week & weeks\\
+\midrule
+Initial constant SEIR & 1337.3 & not documented\\
+Initial weather SEIR (legacy precipitation) & 331.7 & +5\\
+Intermediate temperature+humidity (lag 4) & 181 & $-1$\\
+Exploratory temperature+humidity+interaction (lag 4) & 132.9 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\IfFileExists{figures/10_historique_vs_nouveau.png}{
+ \begin{figure}[htbp]\centering
+ \includegraphics[width=.94\linewidth]{figures/10_historique_vs_nouveau.png}
+ \caption{Historical and updated 2024 model fits; exploratory only.}
+ \end{figure}
+}{\noindent\textit{The 2024 historical-comparison figure is generated
+by the canonical notebook and can be copied to
+\texttt{figures/10\_historique\_vs\_nouveau.png}.}\par}
+
+\section{Corrected precipitation and cross-year evaluation}
+The archive \texttt{data\_sprint\_2025.zip} is documented only through
+epidemiological week 202517. The later IMDC-2026 release, or authorized
+Mosqlimate API requests, is required to assemble a full 2025 season.
+This issue must be checked before interpreting any external-validation
+score. The API offers corrected historical ERA5-Land precipitation
+through the explicit parameter \texttt{precip\_fixed=true}, returning
+\texttt{precip\_tot\_sum} in millimetres. We \emph{exclude historical
+precipitation from the main model} until the corrected input has been
+verified; multiplying an old weekly rate by an assumed number of hours
+does not by itself correct the historical aggregation error.
+
+For a new test, we pre-specify two contender models \emph{before
+viewing 2025 performance}: (i) constant effective transmission, and
+(ii) the temperature--humidity--interaction model with lag fixed to
+four weeks by the earlier 2024 exploration. Both transmission models
+are fitted on 34 weeks of 2024 and evaluated on the analogous 34 weeks
+of 2025 without refitting their transmission parameters. All
+standardisation moments are fixed using 2024 only.
+
+To initialize the second epidemic wave, the first observed week of
+2025 is used as a seed for $E_0$ and $I_0$. Consequently the experiment
+is a \emph{conditional interannual parameter transfer}, \textbf{not}
+a forecast issued in 2024 with no 2025 information.
+The main outputs are RMSE, MAE, bias, peak height and peak timing.
+In a more stringent future experiment, the simulation should be
+initialized and evaluated before the 2025 peak without reading later
+observations.
+
+\subsection{External 2025 scores}
+\IfFileExists{results_2025.tex}{
+ \input{results_2025.tex}
+}{
+ \noindent\textbf{Pending: complete observations not yet processed.}
+ No 2025 results, peak dates or validation errors are asserted in
+ this version. Running \texttt{rio\_external\_validation.py} on the
+ IMDC-2026 case and climate CSV.GZ files, or against the API, will
+ generate \texttt{cross\_year\_results.json}, weekly predictions
+ and figures. Only verified outputs should be inserted here.
+}
+
+\IfFileExists{figures/01_2025_predictions.png}{
+ \begin{figure}[htbp]\centering
+ \includegraphics[width=.94\linewidth]{figures/01_2025_predictions.png}
+ \caption{2025 conditional validation with transmission parameters
+  calibrated on 2024 and frozen in 2025.}
+ \end{figure}
+}{\noindent\textit{2025 figure pending execution with complete
+observations; no placeholder values are generated.}\par}
+
 \section{Conclusion and next steps}
-A reduced SEIR model forced by temperature and humidity can reproduce the timing of the 2024 Rio peak more closely than the earlier weather and constant-transmission specifications in an exploratory analysis. Under the currently fixed assumptions, the simulated peak is one week early. However, the comparison has involved repeated examination of the same observations; it therefore needs confirmation on new data before a claim of improved independent predictive performance can be made. The project should next (i) retrieve corrected weekly precipitation, (ii) justify latent and infectious durations and initial susceptibility, (iii) predefine candidate models and calibration losses, and (iv) perform external validation on an independent epidemic period. These tasks are necessary before drawing robust epidemiological conclusions.
+We retained the first model and its five-week peak discrepancy as
+a meaningful modelling failure, then compared fifty richer SEIR
+specifications. The temperature--humidity--interaction variant aligned
+the observed and modelled 2024 peak weeks and reduced retrospective
+errors, but its apparent advantage was discovered on the same wave.
+Consequently these results remain exploratory. The new canonical
+notebook implements conditional interannual transfer to 2025 with
+frozen 2024 coefficients and strict precipitation provenance. Its
+external results remain pending until complete 2025 observations are
+actually processed. A negative result on unseen weeks would be a
+scientifically valid finding. Better data, identifiability checks and
+repeated chronological validation have priority over a more complex
+unidentifiable vector model.
 
 \begin{thebibliography}{9}
 \bibitem{hanert-course} E. Hanert. \emph{Process-based Modelling in Bioscience Engineering}. UCLouvain, LBRTI2102, Lectures 3--5, 2026--2027 (course handouts).
 \bibitem{mosqlimate-sprint} Mosqlimate Project. \emph{Data documentation --- 2025 Sprint}. \url{https://sprint.mosqlimate.org/data/2025/} (accessed November 2026).
 \bibitem{mosqlimate-climate} Mosqlimate Project. \emph{Climate API documentation}, including the \texttt{precip\_fixed} option. \url{https://api.mosqlimate.org/docs/datastore/GET/climate/} (accessed November 2026).
+\bibitem{alves} L. D. Alves, R. M. Lana and F. C. Coelho.
+A Framework for Weather-Driven Dengue Virus Transmission Dynamics in
+Different Brazilian Regions. \emph{IJERPH}, 18, 9493, 2021.
+\url{https://doi.org/10.3390/ijerph18189493}.
+\bibitem{xavier} L. L. Xavier, N. A. Honorio, J. F. M. Pessanha and
+P. C. Peiter. Analysis of climate factors and dengue incidence in the
+metropolitan region of Rio de Janeiro, Brazil. \emph{PLOS ONE},
+16:e0251403, 2021. \url{https://doi.org/10.1371/journal.pone.0251403}.
 \bibitem{hethcote} H. W. Hethcote. The mathematics of infectious diseases. \emph{SIAM Review}, 42(4):599--653, 2000.
 \end{thebibliography}
 
