@@ -7,7 +7,7 @@ Cours : **LBRTI2102 — Process-based Modelling in Bioscience Engineering**, pro
 
 Ce dossier contient **un notebook de référence** et **un script Python autonome**. Les deux utilisent les mêmes fonctions scientifiques, afin d’éviter la divergence entre versions :
 
-- **[`Dengue_Rio.ipynb`](Dengue_Rio.ipynb)** — tutoriel complet en français, équations, tableaux, visualisations, interprétations, questions pour Consensus et texte pour le rapport.
+- **[`notebooks/Dengue_Rio.ipynb`](notebooks/Dengue_Rio.ipynb)** — tutoriel complet en français, équations, tableaux, visualisations, interprétations, questions pour Consensus et texte pour le rapport.
 - **[`rio_dengue_analysis.py`](rio_dengue_analysis.py)** — pipeline exécutable sans Jupyter, très commenté et structuré en fonctions, avec interface CLI.
 - **[`data/rio_2023_2025_weekly.csv`](data/rio_2023_2025_weekly.csv)** — **106 semaines réelles** filtrées sur Rio, extraites du ZIP de validation 2025 transmis par les étudiants.
 - **[`data/validation_2025_premier_essai.json`](data/validation_2025_premier_essai.json)** et [`data/validation_2025_premieres_predictions.csv`](data/validation_2025_premieres_predictions.csv) — valeurs historiques originales conservées pour audit.
@@ -19,7 +19,7 @@ Il **n'est pas nécessaire de télécharger l'archive nationale 471 Mo**, ni de 
 ## Lancer le notebook dans VS Code (Mac)
 
 1. Télécharger le ZIP de ce dossier et l'extraire, ou cloner le dépôt GitHub.
-2. Dans VS Code, faire **File → Open Folder…** et choisir le dossier contenant `Dengue_Rio.ipynb` et `rio_dengue_analysis.py`.
+2. Dans VS Code, faire **File → Open Folder…** et choisir le dossier contenant `notebooks/`, `rio_dengue_analysis.py` et `data/`.
 3. Dans un terminal de VS Code :
 
 ```bash
@@ -28,11 +28,11 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-4. Ouvrir **`Dengue_Rio.ipynb`**, sélectionner le noyau `.venv` via **Select Kernel**.
+4. Ouvrir **`notebooks/Dengue_Rio.ipynb`**, sélectionner le noyau `.venv` via **Select Kernel**.
 5. Cliquer sur **Restart → Run All**.
 6. Les figures et résultats apparaissent dans **`outputs/ANALYSE_2024_2025/`**.
 
-Le notebook contient une section **`QUICK_RUN = False`**. La valeur par défaut exécute la grille complète de **23 configurations** ; passer à `True` permet un essai rapide (14 configurations).
+Le notebook contient une section **`QUICK_RUN = True`**. La valeur par défaut exécute **14 configurations**, pour un premier lancement fiable dans VS Code. Passer à `False` pour la grille complète de **23 configurations** (plus longue).
 
 ## Exécuter uniquement le script Python
 
