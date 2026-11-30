@@ -1,100 +1,89 @@
-# LBRTI2102 — Modélisation de la dengue à Rio de Janeiro
-
-## Validation externe 2025 — notebook Colab séparé
-
-**[Ouvrir directement la validation 2025 dans Google Colab](https://colab.research.google.com/github/ADMDM/LBRTI2102_Projet_Dengue_Bresil/blob/main/notebooks/Validation_Externe_2025_Colab.ipynb)**  
-Fichier : [notebooks/Validation_Externe_2025_Colab.ipynb](notebooks/Validation_Externe_2025_Colab.ipynb).
-
-Ce notebook est distinct du notebook principal. Il tente de récupérer les deux fichiers publics `dengue.csv.gz` et `climate.csv.gz` du FTP **IMDC 2026** (ou d'utiliser une clé API Mosqlimate configurée dans les Secrets Colab), filtre Rio (IBGE 3304557), ajuste deux modèles sur 2024, et évalue leur transfert conditionnel sur 2025. En cas d'échec FTP, passer le paramètre `SOURCE = "FICHIERS"` pour importer les deux fichiers depuis FileZilla.
-
-Un Run All réussi crée `outputs/external_2025/cross_year_results.json`, les scores, les prédictions et six figures, puis propose un ZIP téléchargeable. **Aucun score 2025 n'a été calculé ou vérifié dans ChatGPT : il faut exécuter le notebook avec des observations réelles.** La première semaine de 2025 initialise les compartiments et n'est pas notée ; les 33 suivantes sont évaluées. La météo observée de 2025 est utilisée : validation conditionnelle rétrospective, pas prévision prospective.
-
----
-
+# LBRTI2102 — Dengue Rio : analyse 2024–2025
 
 **Adam Malila & Augustin Van Ingelgem — UCLouvain, Master bioingénieur 2026–2027**  
-Cours : Process-based Modelling in Bioscience Engineering — Prof. Emmanuel Hanert.
+Cours : **LBRTI2102 — Process-based Modelling in Bioscience Engineering**, professeur Emmanuel Hanert.
 
-## Notebook unique de référence
+## Deux exécutables, un seul calcul
 
-**[Ouvrir et exécuter le notebook dans Google Colab](https://colab.research.google.com/github/ADMDM/LBRTI2102_Projet_Dengue_Bresil/blob/main/notebooks/Dengue_Rio.ipynb)**
+Ce dossier contient **un notebook de référence** et **un script Python autonome**. Les deux utilisent les mêmes fonctions scientifiques, afin d’éviter la divergence entre versions :
 
-Fichier source : [`notebooks/Dengue_Rio.ipynb`](notebooks/Dengue_Rio.ipynb).
+- **[`Dengue_Rio.ipynb`](Dengue_Rio.ipynb)** — tutoriel complet en français, équations, tableaux, visualisations, interprétations, questions pour Consensus et texte pour le rapport.
+- **[`rio_dengue_analysis.py`](rio_dengue_analysis.py)** — pipeline exécutable sans Jupyter, très commenté et structuré en fonctions, avec interface CLI.
+- **[`data/rio_2023_2025_weekly.csv`](data/rio_2023_2025_weekly.csv)** — **106 semaines réelles** filtrées sur Rio, extraites du ZIP de validation 2025 transmis par les étudiants.
+- **[`data/validation_2025_premier_essai.json`](data/validation_2025_premier_essai.json)** et [`data/validation_2025_premieres_predictions.csv`](data/validation_2025_premieres_predictions.csv) — valeurs historiques originales conservées pour audit.
+- **[`tests/test_rio_dengue_analysis.py`](tests/test_rio_dengue_analysis.py)** — tests des données, équations, conservation, fuite d'information, latence et reproduction des erreurs historiques.
+- **[`requirements.txt`](requirements.txt)** — dépendances Python.
 
-Le notebook explique et analyse :
-- Les équations SEIR, le compteur cumulatif d'incidence, la conservation de la population.
-- Les premiers résultats obtenus dans `REAL.zip`, y compris un pic simulé cinq semaines trop tard.
-- La recherche exploratoire de **50 modèles** (température, humidité, interaction, retard, contrôles non météorologiques), avec **23 graphiques**.
-- La comparaison des modèles, l'erreur sur le pic, la sensibilité et les limites d'identifiabilité.
-- Une nouvelle **évaluation conditionnelle sur 2025**, uniquement lorsque les observations complètes sont disponibles.
+Il **n'est pas nécessaire de télécharger l'archive nationale 471 Mo**, ni de configurer une API, ni d'utiliser Colab. Les seules données nécessaires sont incluses ici.
 
-**Pas de mode DEMO dans les analyses épidémiologiques.** L'analyse 2024 utilise uniquement les observations réelles du petit CSV Rio intégré à l'ancien notebook autonome ; le script et les données de base y sont intégrés afin de permettre l'exécution sans télécharger le ZIP national. Le nouveau module 2025 est téléchargé séparément depuis ce dépôt.
+## Lancer le notebook dans VS Code (Mac)
 
-## Statut scientifique : attention
-
-Les résultats observés en 2024 sont réels ; les performances de modèles sont des **reconstructions rétrospectives exploratoires** :
-
-| Étape | Observation |
-|---|---|
-| Premier essai | Pic climatique simulé cinq semaines trop tard, RMSE finale 331,7 cas/semaine |
-| Exploration de 50 spécifications | Température + humidité + interaction, retard quatre semaines |
-| Résultat exploratoire 2024 | Pic dans la bonne semaine, hauteur estimée ~15 882 contre 15 067 observés |
-| RMSE finale 2024 (exploratoire) | ~132,9 cas/semaine |
-| **Validation 2025** | **Non encore calculée : elle demande les données complètes et une extraction contrôlée** |
-
-Le pic 2024 faisait partie de la calibration. Les 12 dernières semaines étaient déjà connues pendant la sélection. Ni la prévision indépendante ni la causalité du climat ne sont démontrées.
-
-## Lancer dans Google Colab
-
-1. Ouvrir le lien ci-dessus.
-2. Choisir **Exécution → Tout exécuter** pour recalculer la partie 2024 et les 23 figures.
-3. Pour ajouter le test 2025, enregistrer la clé API personnelle Mosqlimate dans **Colab → Secrets → `MOSQLIMATE_API_KEY`** et autoriser l'accès du notebook.
-4. Redémarrer puis exécuter toutes les cellules ; le module `rio_external_validation.py` chargera les cas de Rio et le climat hebdomadaire corrigé avec `precip_fixed=true`.
-5. Si les séries 2025 sont absentes/incomplètes, la section le signale et **ne fabrique aucun score**.
-
-La clé API est personnelle ; ne jamais l'ajouter au dépôt public.
-
-## Alternative : travailler depuis les fichiers IMDC-2026 sur Mac
-
-L'archive Sprint 2025 documente des observations seulement jusqu'à **2025 S17**. Pour une validation complète sur 2025, utiliser les fichiers de l'édition IMDC-2026 (par exemple téléchargés via FileZilla dans `data_imdc_2026`) :
-
-- `dengue.csv.gz` : cas hebdomadaires
-- `climate.csv.gz` : météo hebdomadaire
-
-Le module filtre ces CSV comprimés par blocs sur Rio (`3304557`) :
+1. Télécharger le ZIP de ce dossier et l'extraire, ou cloner le dépôt GitHub.
+2. Dans VS Code, faire **File → Open Folder…** et choisir le dossier contenant `Dengue_Rio.ipynb` et `rio_dengue_analysis.py`.
+3. Dans un terminal de VS Code :
 
 ```bash
-python3 -m pip install pandas numpy scipy matplotlib requests
-python3 rio_external_validation.py --source local \
-  --cases /chemin/vers/dengue.csv.gz \
-  --climate /chemin/vers/climate.csv.gz
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-**Précaution importante :** les précipitations de l'archive locale ne sont pas déclarées corrigées. Le modèle interannuel n'utilise que température et humidité. Les pluies corrigées peuvent être chargées par l'API avec `precip_fixed=true`, `precip_tot_sum` (mm/semaine).
+4. Ouvrir **`Dengue_Rio.ipynb`**, sélectionner le noyau `.venv` via **Select Kernel**.
+5. Cliquer sur **Restart → Run All**.
+6. Les figures et résultats apparaissent dans **`outputs/ANALYSE_2024_2025/`**.
 
-## Conception du test 2025
+Le notebook contient une section **`QUICK_RUN = False`**. La valeur par défaut exécute la grille complète de **23 configurations** ; passer à `True` permet un essai rapide (14 configurations).
 
-- Calibration **uniquement sur 34 semaines de 2024** : modèle constant, modèle T + humidité + interaction (retard quatre semaines) et, **si la pluie corrigée de l'API est disponible**, un troisième modèle T + précipitations corrigées. Les coefficients sont ensuite figés pour 2025.
-- Standardisation à partir de **2024 uniquement** ; aucun réajustement des coefficients en 2025.
-- La **première semaine observée de 2025** sert à fixer l'état initial E/I de la nouvelle vague : il s'agit d'une **validation conditionnelle interannuelle**, pas d'une prévision entièrement aveugle faite en 2024.
-- Indicateurs : RMSE, MAE, biais, erreur temporelle du pic, erreur sur la hauteur.
-- Graphiques dans `outputs/external_2025/` (5 graphiques principaux et, si l'API est utilisée, un graphique de pluie corrigée).
+## Exécuter uniquement le script Python
 
-**Hypothèses à documenter** : taux sigma/gamma de 0,2/j, fraction déclarée rho 0,4, susceptibilité initiale 20 %, amorçage de l'épidémie et structure immunitaire simplifiée.
+Le script fonctionne **sans VS Code notebook et sans Jupyter** :
 
-## Rapport scientifique en anglais pour Overleaf
+```bash
+python rio_dengue_analysis.py
+```
 
-Le rapport canonique est [`overleaf/main.tex`](overleaf/main.tex). Il conserve le premier essai, la recherche élargie et les réserves méthodologiques. Une section séparée attend les vrais résultats de validation 2025. Les anciennes versions dans `full_project/` restent archivées uniquement pour la traçabilité, et ne sont **pas** le point de départ recommandé.
+Pour préciser les chemins :
 
-## Sources officielles
+```bash
+python rio_dengue_analysis.py \
+  --data data/rio_2023_2025_weekly.csv \
+  --out outputs/ANALYSE_2024_2025
+```
 
-- [Documentation Sprint 2025](https://sprint.mosqlimate.org/data/2025/)
-- [Documentation IMDC 2026](https://sprint.mosqlimate.org/data/)
-- [Mosqlimate : climat hebdomadaire et précipitations corrigées](https://api.mosqlimate.org/docs/datastore/GET/climate-weekly/)
-- [Mosqlimate : cas InfoDengue](https://api.mosqlimate.org/docs/datastore/GET/infodengue/)
-- [Étude de Xavier et al., Rio, 2021](https://doi.org/10.1371/journal.pone.0251403)
-- [Étude d'Alves et al., Brésil, 2021](https://doi.org/10.3390/ijerph18189493)
+Vérifier les tests :
 
-**Échéance du rapport et du code : lundi 4 janvier 2027, 08:00.**
+```bash
+python -m unittest discover -s tests -v
+```
 
-> **Validation technique :** les analyses 2024 ont été précédemment exécutées. Le nouveau chemin API/2025 et le rapport LaTeX modifié ont été publiés mais n'ont pas pu être réexécutés ni compilés dans cet environnement ; il faut effectuer ces vérifications dans Colab/Overleaf.
+## Méthode et résultats
+
+**Périodes fixes :** 34 semaines 2024 (calibration), 34 semaines 2025 (évaluation conditionnelle ; première semaine utilisée pour amorcer E et I, 33 semaines notées). Le modèle de transmission est calibré sur 2024 uniquement, avec une sélection interne de spécifications sur 22/12 semaines 2024.
+
+Nous comparons le SEIR constant aux variantes température, humidité, température + humidité, interaction T×H, terme de température au carré, tendance temporelle et interaction régularisée (Ridge), avec retards 0, 2 et 4 semaines selon le cas.
+
+Les résultats archivés dans le fichier transmis par les étudiants montrent :
+
+- 2024 : **115 634 cas sur 34 semaines**, pic **15 067** le **18 février**.
+- 2025 : **9 333 cas sur 34 semaines**, pic **628** le **9 février**.
+- SEIR constant historique : **RMSE 263,7** cas/semaine sur 33 semaines 2025 ; maximum **28 semaines trop tard**.
+- SEIR T×H historique : **RMSE 64 376,4**, maximum simulé ≈ **346 005** au 16 mars 2025 et taux effectif β ≈ **61,3 jour⁻¹** — extrapolation extrêmement instable.
+- Les nouvelles variantes simples donnent parfois de meilleures erreurs **exploratoires**, notamment « humidité seule » (RMSE ≈ **198**), mais ce modèle se trompe encore sur le pic et les cumuls.
+
+Le notebook et le script produisent **19 figures** sur les observations, la météo, le diagnostic d'explosion, la sélection interne, les nouveaux scores, les erreurs, les cumuls, les résidus, le taux de transmission, l'analyse de sensibilité, le bilan de population et une référence autorégressive.
+
+**Précautions essentielles :** les nouveaux modèles ont été conçus **après** consultation des performances 2025 ; l'évaluation sur 2025 est donc **post-hoc/exploratoire** et utilise la météo observée de 2025 et la première semaine de cas pour l'initialisation. Ce n'est **pas** une preuve de performance prédictive prospective. Les paramètres biologiques et de surveillance sont des hypothèses scénarios, pas des estimations indépendantes. La pluie historique est exclue car sa qualité/correction n'est pas établie.
+
+## Éviter les mauvaises interprétations
+
+- Une petite RMSE ne garantit ni la bonne date du pic ni le bon cumul de cas.
+- La conservation `S+E+I+R=N` est une vérification numérique, pas une validation épidémiologique.
+- L'effet de la météo est **semi-empirique**, non causal, et les moustiques ne sont pas explicitement représentés.
+- Le modèle « persistance à un pas » utilise les observations de la semaine précédente de 2025 : son horizon et ses informations ne sont **pas comparables** à la simulation SEIR de 34 semaines.
+- Une variante est rejetée si elle dépasse une limite de sécurité **heuristique** sur β (>8 jour⁻¹), non une limite biologique validée.
+
+## Prochaine phase de recherche
+
+Rechercher les **précipitations corrigées** (`precip_fixed=true`), des données municipales de moustiques et de sérotypes, un modèle d'observation des notifications et les valeurs/priors de `S0/N`, `rho`, `sigma` et `gamma` pour Rio. Une validation plus indépendante sur 2026 sera nécessaire après avoir figé le protocole.
+
+**Sources :** cours Hanert LBRTI2102 ; Alves et al. (2021), https://doi.org/10.3390/ijerph18189493 ; Xavier et al. (2021), https://doi.org/10.1371/journal.pone.0251403 ; Mosqlimate https://sprint.mosqlimate.org/data/.
