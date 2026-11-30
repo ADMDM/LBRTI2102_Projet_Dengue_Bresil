@@ -193,7 +193,7 @@ def prepare_real_data(source: str | Path, start_date: str, end_date: str,
     """
     if lag_weeks < 0 or lag_weeks > 8:
         raise ValueError("lag_weeks must lie between 0 and 8")
-    cases = stream_rio(source, "dengue")
+    cases = stream_rio(source, "dengue.")  # select dengue.csv.gz, not dengue_updated_2025.csv.gz
     climate = stream_rio(source, "climate.")
     pop = stream_rio(source, "datasus_population_")
     for df, name in [(cases, "dengue"), (climate, "climate")]:
@@ -206,12 +206,28 @@ def prepare_real_data(source: str | Path, start_date: str, end_date: str,
             raise ValueError(f"Duplicate Rio epiweeks in {name}")
     case_col = "casos" if "casos" in cases else "casprov" if "casprov" in cases else None
     t_col = "temp_med" if "temp_med" in climate else "temp_med_avg" if "temp_med_avg" in climate else None
-    p_col = "precip_tot" if "precip_tot" in climate else "precip_tot_sum" if "precip_tot_sum" in climate else None
+    p_col = next((name for name in ("precip_tot", "precip_tot_sum", "precip_med")
+                  if name in climate.columns), None)
     if not all([case_col, t_col, p_col]):
         raise ValueError("Unsupported source columns; check Sprint dataset documentation.")
     a = cases[["date","epiweek",case_col]].rename(columns={case_col:"cases"})
     b = climate[["date","epiweek",t_col,p_col]].rename(
         columns={"date":"climate_date",t_col:"temperature_c",p_col:"rainfall_mm"})
+    precipitation_method = "observed weekly precipitation total (mm)"
+    if p_col == "precip_med":
+        # Sprint 2025 archive unexpectedly lacks documented precip_tot (mm).
+        # The available precip_med is a WEEKLY MEAN RATE (mm/h), not a total.
+        # 168 hours * mm/h is only an approximate 7-day amount, NOT the
+        # corrected ERA5(-Land) total. Legacy precipitation ETL may be wrong.
+        import warnings
+        b["rainfall_mm"] = pd.to_numeric(b["rainfall_mm"], errors="coerce") * 168.0
+        precipitation_method = (
+            "APPROXIMATION: 168 h * precip_med (mm/h), legacy archive; "
+            "historical precipitation potentially affected by ETL error. "
+            "REPLACE with corrected precip_tot_sum from Mosqlimate API "
+            "(precip_fixed=true) before interpreting scientific results."
+        )
+        warnings.warn(precipitation_method, RuntimeWarning, stacklevel=2)
     joined = a.merge(b, on="epiweek", how="left", validate="one_to_one")
     joined = joined.sort_values("date").reset_index(drop=True)
     in_window = joined["date"].between(pd.Timestamp(start_date), pd.Timestamp(end_date))
@@ -244,7 +260,8 @@ def prepare_real_data(source: str | Path, start_date: str, end_date: str,
     meta = {"source":str(source),"population_year":int(pp.iloc[-1]["year"]),
             "population":population,"lag_weeks":lag_weeks,
             "source_case_column":case_col,"source_temperature_column":t_col,
-            "source_precipitation_column":p_col}
+            "source_precipitation_column":p_col,
+            "precipitation_method":precipitation_method}
     return wave, population, meta
 
 
