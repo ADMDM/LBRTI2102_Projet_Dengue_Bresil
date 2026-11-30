@@ -1,5 +1,17 @@
 # LBRTI2102 — Modélisation de la dengue à Rio de Janeiro
 
+## Validation externe 2025 — notebook Colab séparé
+
+**[Ouvrir directement la validation 2025 dans Google Colab](https://colab.research.google.com/github/ADMDM/LBRTI2102_Projet_Dengue_Bresil/blob/main/notebooks/Validation_Externe_2025_Colab.ipynb)**  
+Fichier : [notebooks/Validation_Externe_2025_Colab.ipynb](notebooks/Validation_Externe_2025_Colab.ipynb).
+
+Ce notebook est distinct du notebook principal. Il tente de récupérer les deux fichiers publics `dengue.csv.gz` et `climate.csv.gz` du FTP **IMDC 2026** (ou d'utiliser une clé API Mosqlimate configurée dans les Secrets Colab), filtre Rio (IBGE 3304557), ajuste deux modèles sur 2024, et évalue leur transfert conditionnel sur 2025. En cas d'échec FTP, passer le paramètre `SOURCE = "FICHIERS"` pour importer les deux fichiers depuis FileZilla.
+
+Un Run All réussi crée `outputs/external_2025/cross_year_results.json`, les scores, les prédictions et six figures, puis propose un ZIP téléchargeable. **Aucun score 2025 n'a été calculé ou vérifié dans ChatGPT : il faut exécuter le notebook avec des observations réelles.** La première semaine de 2025 initialise les compartiments et n'est pas notée ; les 33 suivantes sont évaluées. La météo observée de 2025 est utilisée : validation conditionnelle rétrospective, pas prévision prospective.
+
+---
+
+
 **Adam Malila & Augustin Van Ingelgem — UCLouvain, Master bioingénieur 2026–2027**  
 Cours : Process-based Modelling in Bioscience Engineering — Prof. Emmanuel Hanert.
 
