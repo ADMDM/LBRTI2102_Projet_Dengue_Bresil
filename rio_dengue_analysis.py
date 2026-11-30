@@ -79,6 +79,9 @@ FEATURE_LABELS = {
     'T': 'Température', 'H': 'Humidité relative',
     'TH': 'Interaction T×H', 'T2': 'Température²',
     'trend': 'Tendance temporelle',
+    'G': 'Aptitude thermique unimodale (28 °C)',
+    'B': 'Humidité avec effet borné tanh',
+    'GB': 'Interaction thermique × humidité bornées',
 }
 
 
@@ -203,6 +206,39 @@ def simulate_seir(beta: Sequence[float], first_week_cases: float,
     return {'weekly_cases':incidence,'states':states,'beta':beta}
 
 
+def thermal_suitability(temperature_c: np.ndarray | float,
+                        optimum_c: float = 28.0,
+                        width_c: float = 6.0) -> np.ndarray:
+    """Réponse thermique unimodale G(T), bornée dans (0,1].
+
+    L'optimum 28 °C et la largeur 6 °C sont des hypothèses de scénario.
+    Cette fonction agrégée n'est pas une loi entomologique calibrée pour Rio.
+    """
+    if width_c <= 0:
+        raise ValueError("La largeur thermique doit être > 0")
+    t = np.asarray(temperature_c, dtype=float)
+    if not np.isfinite(t).all():
+        raise ValueError("Température non finie")
+    return np.exp(-0.5*((t-optimum_c)/width_c)**2)
+
+
+def reported_cases_with_delay(weekly_onsets: Sequence[float],
+                              weights: Sequence[float]) -> np.ndarray:
+    """Retards de notification ILLUSTRATIFS (pas un nowcast observé).
+
+    weights[j] est la fraction des entrées E→I notifiées j semaines après.
+    Le bord droit est tronqué et ne conserve donc pas les notifications
+    qui surviendraient après la dernière semaine de la simulation.
+    """
+    cases=np.asarray(weekly_onsets,float)
+    w=np.asarray(weights,float)
+    if (cases.ndim!=1 or w.ndim!=1 or len(w)==0 or not np.isfinite(w).all()
+        or np.any(w<0) or not np.isclose(w.sum(),1.) or
+        not np.isfinite(cases).all() or np.any(cases<0)):
+        raise ValueError('Cas et poids de notification invalides')
+    return np.convolve(cases,w,mode='full')[:len(cases)]
+
+
 def _normalize(train_values: np.ndarray, all_values: np.ndarray, label: str):
     m=float(np.mean(train_values)); s=float(np.std(train_values))
     if not np.isfinite(s) or s<1e-8:
@@ -238,9 +274,18 @@ def make_covariates(full: pd.DataFrame, ref: pd.DataFrame,
     t=np.concatenate([np.arange(len(ref)),
                       np.arange(target_start,target_start+len(target))]).astype(float)
     ztrend,statt=_normalize(t[:nref],t,'trend')
+    # Transferts 2024→2025 : transformations bornées, centrées sur train seul.
+    # G ne dépasse jamais 1 ; B est bornée via tanh. Les valeurs d'optimum et
+    # de largeur thermique restent HYPOTHÉTIQUES (pas mesurées à Rio).
+    Graw=thermal_suitability(tmp['T_lag'].to_numpy(float))
+    G=Graw-float(Graw[:nref].mean())
+    Braw=np.tanh((tmp['H_lag'].to_numpy(float)-statH['mean'])/8.0)
+    B=Braw-float(Braw[:nref].mean())
+    GB=G*B
+    GB=GB-float(GB[:nref].mean())
     raw={"T":T,"H":H,"TH":T*H,
          "T2":T*T-float(np.mean(T[:nref]**2)),
-         "trend":ztrend}
+         "trend":ztrend,"G":G,"B":B,"GB":GB}
     X=np.column_stack([raw[f] for f in spec.features]) if spec.features else np.zeros((len(dates),0))
     meta={'T':statT,'H':statH,'trend':statt,
           'feature_names':list(spec.features),'lag_weeks':spec.lag}
@@ -316,6 +361,10 @@ def fit_seir(obs: Sequence[float],X: np.ndarray,spec: ModelSpec,
         raise ValueError('Variables explicatives incorrectes.')
     lb=np.r_[np.log(.01),np.full(nfeat,-spec.coefficient_bound)]
     ub=np.r_[np.log(3.),np.full(nfeat,spec.coefficient_bound)]
+    # Positivité de theta_G pour conserver un optimum thermique (si G utilisé).
+    for i,feature in enumerate(spec.features):
+        if feature == 'G':
+            lb[i+1]=0.0
     # Garantir que la pénalisation ne dépend pas de la météo de validation.
     factor=float(np.sqrt(spec.ridge*len(obs))) if spec.ridge else 0.
 
@@ -333,6 +382,9 @@ def fit_seir(obs: Sequence[float],X: np.ndarray,spec: ModelSpec,
     solutions=[]
     for start_beta in (.30,.70):
         start=np.r_[np.log(start_beta),np.zeros(nfeat)]
+        for i,feature in enumerate(spec.features):
+            if feature == 'G':
+                start[i+1]=min(0.01,0.1*spec.coefficient_bound)
         result=least_squares(fun,start,bounds=(lb,ub),max_nfev=max_nfev,
                              ftol=2e-5,xtol=2e-5,gtol=2e-5)
         solutions.append(result)
@@ -366,6 +418,14 @@ def candidate_specs(quick: bool=False) -> list[ModelSpec]:
         for lam in ((25.,) if quick else (10.,50.)):
             specs.append(ModelSpec('SEIR interaction régularisée',('T','H','TH'),
                                    lag,lam,.30))
+    # Extensions de scénario inspirées de la revue Consensus ; post-hoc 2025.
+    for lag in lags:
+        specs.append(ModelSpec('SEIR réponse thermique unimodale',('G',),
+                               lag,10.,.45))
+        specs.append(ModelSpec('SEIR T_opt+humidité bornée',('G','B'),
+                               lag,25.,.45))
+        specs.append(ModelSpec('SEIR T_opt+H interaction bornée',('G','B','GB'),
+                               lag,50.,.30))
     return specs
 
 
