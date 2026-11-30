@@ -1,0 +1,1 @@
+Figures will be inserted here by running the REAL pipeline, or automatically packed into the Overleaf ZIP created by the script. Do not copy figures from SYNTHETIC_DEMO into an empirical research report.
