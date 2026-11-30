@@ -1,0 +1,290 @@
+\documentclass[11pt,a4paper]{article}
+% LBRTI2102 — Process-based Modelling in Bioscience Engineering
+% Overleaf: select main.tex as the main document and compile with pdfLaTeX.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{left=2.35cm,right=2.35cm,top=2.3cm,bottom=2.4cm}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{siunitx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage[round,authoryear]{natbib}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\definecolor{navy}{HTML}{153247}
+\definecolor{teal}{HTML}{168A84}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{.75em}{}
+\titleformat{\subsection}{\bfseries\color{navy}}{\thesubsection}{.75em}{}
+\newcommand{\missingfigure}[1]{\fbox{\parbox[c][5cm][c]{.88\linewidth}{\centering\textit{#1}\\Run the Python project in REAL mode and copy its figures to \texttt{figures/}.}}}
+\newcommand{\optionalfig}[2]{%
+\IfFileExists{figures/#1}{\includegraphics[width=.94\linewidth]{figures/#1}}{\missingfigure{#2}}}
+\IfFileExists{generated_results.tex}{\input{generated_results.tex}}{%
+  \newcommand{\DataMode}{NOT RUN}
+  \newcommand{\ValidationRMSEBase}{TBD}
+  \newcommand{\ValidationRMSEClimate}{TBD}
+  \newcommand{\ValidationMAEBase}{TBD}
+  \newcommand{\ValidationMAEClimate}{TBD}
+  \newcommand{\ModelComparison}{Analysis pending}}
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\large Universit\'e catholique de Louvain\\
+Master in Bioscience Engineering\par}
+\vspace{2.0cm}
+{\large \textbf{LBRTI2102 — Process-based Modelling in Bioscience Engineering}\par}
+\vspace{1.3cm}
+{\Huge\bfseries\color{navy} Climate-driven dengue transmission\par}
+\vspace{.5cm}
+{\Large A reduced SEIR model for Rio de Janeiro, Brazil\par}
+\vspace{1.1cm}
+{\large\color{teal} Comparison of constant and meteorologically forced transmission\par}
+\vfill
+\begin{tabular}{rl}
+Students: & Adam Malila, Augustin Van Ingelgem\\
+Professor: & Emmanuel Hanert\\
+Academic year: & 2026--2027\\
+Submission: & 4 January 2027, 08:00\\
+\end{tabular}
+\vspace{2cm}
+\end{titlepage}
+\pagenumbering{arabic}
+\begin{abstract}
+This project evaluates whether including temperature and rainfall as external
+forcings improves a reduced deterministic SEIR model of the weekly dengue case
+dynamics in Rio de Janeiro (municipal code 3304557). We formulate the model as
+mass-conserving compartmental balance equations and distinguish the latent
+infectious population from newly reported weekly cases via an auxiliary
+observation equation. We compare a constant-transmission baseline with a
+climate-dependent transmission function, estimate a small parameter set by
+inverse modelling, assess sensitivity, and evaluate both models on a
+chronologically held-out period. The project is an application of
+\emph{process-based modelling}, not a biological experiment or a validated
+forecasting system. \textbf{Data status: \DataMode.}
+\end{abstract}
+
+\section{Introduction and research question}
+The target system is one dengue epidemic wave in the municipality of Rio de
+Janeiro, Brazil. The modelling question is:
+\emph{Does climate-driven effective transmission reduce the out-of-sample
+discrepancy between weekly dengue case observations and a reduced SEIR model,
+relative to a constant-transmission baseline?}
+Time-dependent compartmental ODEs follow the modelling framework
+presented in the LBRTI2102 lectures \citep{hanertL3,hanertL4}.
+Dengue is mosquito-borne, but the vector is not explicitly represented here:
+its net effect is absorbed into an effective human transmission coefficient.
+This distinction defines the scope and limitations of the proposed system.
+
+\section{Data and study domain}
+\subsection{Data sources and data quality}
+The study uses municipality code \texttt{3304557} and weekly epidemiological
+records from the InfoDengue/Mosqlimate Sprint data \citep{mosqlimate2025}.
+The fields of interest are \texttt{date}, \texttt{epiweek}, \texttt{geocode},
+and \texttt{casos} (probable cases). Weekly reanalysis provides
+\texttt{temp\_med} (\si{\degreeCelsius}) and \texttt{precip\_tot}
+(\si{\milli\metre}/week); population comes from the yearly DATASUS table.
+The archived observation and meteorological data are not equivalent to
+seasonal climate forecasts; the latter are excluded.
+The 2025 archive contains complete 2024 weekly observations, so the first
+analysis is restricted to a selected wave in 2024. The same extraction
+procedure may subsequently be applied to a newer 2026 data release,
+subject to coverage and version checks. Rows are selected by municipality
+and joined by epidemiological week. We verify duplicates, missing values,
+negative counts, date consistency, and consecutive 7-day periods.
+\paragraph{Data-selection record.} Insert the actual first and last weeks,
+data release identifiers and missingness diagnostics from the REAL run.
+
+\begin{figure}[htbp]\centering
+\optionalfig{01_cases.png}{Observed weekly cases}
+\caption{Observed weekly probable dengue notifications in the selected
+municipality and period. Figure inserted after REAL-data execution.}
+\end{figure}
+
+\section{System description and hypotheses}
+Let \(S,E,I,R\) denote population counts of susceptible,
+exposed (infected but not yet infectious), infectious, and removed humans.
+The population is assumed constant:
+\begin{equation}N=S+E+I+R.\end{equation}
+This study initially focuses on one epidemic wave, neglecting births,
+natural mortality, explicit spatial transport, within-city heterogeneity,
+multiple circulating dengue serotypes and mosquito population dynamics.
+The assumed size of the initially susceptible pool, the infection
+reporting fraction and seed cases are uncertain. They must be reported
+as modelling assumptions and investigated by sensitivity analysis rather
+than interpreted as empirically measured facts.
+
+\section{Governing equations}
+\subsection{Mass-conserving reduced SEIR system}
+The balance equations are:
+\begin{align}
+\frac{dS}{dt}&=-\beta(t)\frac{SI}{N},\label{eq:S}\\
+\frac{dE}{dt}&=\beta(t)\frac{SI}{N}-\sigma E,\label{eq:E}\\
+\frac{dI}{dt}&=\sigma E-\gamma I,\label{eq:I}\\
+\frac{dR}{dt}&=\gamma I.\label{eq:R}
+\end{align}
+The effective transmission \(\beta\), the progression rate \(\sigma\), and
+the removal rate \(\gamma\) have units \(\si{\per\day}\). Mean compartment
+residence times are \(1/\sigma\) and \(1/\gamma\) days. Each term in
+Eqs.~\eqref{eq:S}--\eqref{eq:R} represents people/day.
+Summing the four equations yields:
+\begin{equation}\frac{d}{dt}(S+E+I+R)=0.\label{eq:mass}\end{equation}
+
+\subsection{Baseline and weather-forced transmission}
+The reference model assumes \(\beta(t)=\beta_0\). The extended model uses
+\begin{equation}
+\beta(t)=\beta_0\exp\!\left[
+\theta_T z_T(t-\tau)+\theta_P z_P(t-\tau)\right],
+\label{eq:forcing}
+\end{equation}
+where \(z_T\) is standardized lagged temperature and \(z_P\) is
+standardized transformed lagged precipitation. Both are dimensionless;
+\(\tau\) denotes the meteorological lag. In particular,
+\begin{equation}
+L(t)=\log\left(1+\frac{P(t)}{P_\ast}\right),\quad P_\ast=1~\mathrm{mm},
+\qquad z_P(t)=\frac{L(t)-\overline L_{\mathrm{train}}}
+{s_{L,\mathrm{train}}}.
+\end{equation}
+Temperature is standardized analogously using training-only moments.
+The exponential ensures \(\beta(t)>0\) for \(\beta_0>0\). This
+form is a \emph{semi-empirical modelling hypothesis}, not a claim that
+the true biological response is exponential over all temperatures.
+Setting \(\theta_T=\theta_P=0\) recovers the baseline.
+
+\subsection{Observation model: stock versus incidence}
+The ODE state \(I(t)\) is a stock of infectious individuals, not the
+number of cases reported during one week. We add an auxiliary counter
+\begin{equation}\frac{dC}{dt}=\sigma E,\end{equation}
+which accumulates transitions \(E\rightarrow I\). It is \emph{not}
+included in \(N\). Predicted reported weekly cases are
+\begin{equation}
+\widehat y_k=\rho\left[C(t_{k+1})-C(t_k)\right],
+\qquad 0<\rho\leq1.
+\label{eq:observation}
+\end{equation}
+This approximates symptom-onset notifications through entries into the
+infectious compartment. Reporting delay, asymptomatic infections and
+surveillance changes are not represented explicitly.
+
+\section{Numerical resolution and calibration}
+\subsection{Numerical integration}
+We use \texttt{scipy.integrate.solve\_ivp} with the adaptive RK45 method
+\citep{virtanen2020}. Since weekly \(\beta\) values are
+piecewise constant, we integrate one 7-day interval at a time and
+carry the final state to the next week. Solver checks include
+non-negativity, monotonic \(C(t)\), invariance of \(N\), and a
+comparison with tighter numerical tolerances.
+
+\subsection{Inverse modelling}
+We fit \(\beta_0\) in the baseline, and \(\beta_0,\theta_T,\theta_P\) in
+the weather model. The delayed covariate transformation is determined
+from training data only, before evaluating the held-out period.
+The default optimization objective is
+\begin{equation}
+J(\boldsymbol\theta)=
+\sum_{k\in\mathcal T}\left[
+\log(1+\widehat y_k(\boldsymbol\theta))
+-\log(1+y_k)\right]^2,\label{eq:loss}
+\end{equation}
+where \(\mathcal T\) denotes training weeks. This reduces the dominance
+of very large outbreak weeks but does not constitute a complete
+count-data likelihood. We use bounded nonlinear least squares,
+as in the model-fitting approach illustrated in the course
+\citep{hanertL3}. The susceptible fraction, ascertainment and seed
+states remain assumptions, not simultaneous unconstrained fit parameters.
+Potential parameter non-identifiability is discussed explicitly.
+
+\section{Sensitivity analysis}
+We perturb the fitted transmission coefficients and fixed model
+assumptions one at a time, without refitting. We record changes in
+the weekly peak, its date and cumulative modelled reported cases.
+We also examine alternative climatological lags as a separate
+scenario, without selecting that lag from validation errors.
+\begin{figure}[htbp]\centering
+\optionalfig{07_sensitivity.png}{One-at-a-time parameter sensitivity}
+\caption{Change in cumulative modelled cases under one-at-a-time
+parameter perturbations, holding all other parameters fixed.}
+\end{figure}
+
+\section{Validation and model comparison}
+The time series is split chronologically. Both models are calibrated
+on the same first block; neither is refitted on held-out later weeks.
+The meteorological inputs observed in the validation period define a
+\emph{retrospective, weather-conditional simulation}, not an operational
+advance forecast. We compare the weekly mean absolute error
+\(\mathrm{MAE}\) and root mean square error \(\mathrm{RMSE}\):
+\begin{equation}
+\mathrm{MAE}=\frac1m\sum_{k=1}^{m}|y_k-\widehat y_k|,
+\qquad
+\mathrm{RMSE}=\sqrt{\frac1m\sum_{k=1}^{m}(y_k-\widehat y_k)^2}.
+\end{equation}
+We also evaluate peak timing if the validation interval contains the peak.
+
+\begin{table}[htbp]\centering
+\caption{Hold-out validation metrics (cases/week). No values from a
+synthetic demonstration may be reported here as empirical results.}
+\begin{tabular}{lcc}\toprule
+Model & RMSE & MAE\\\midrule
+Constant \(\beta\) & \ValidationRMSEBase & \ValidationMAEBase\\
+Climate-dependent \(\beta(t)\) & \ValidationRMSEClimate & \ValidationMAEClimate\\
+\bottomrule\end{tabular}
+\end{table}
+\begin{figure}[htbp]\centering
+\optionalfig{04_fit_validation.png}{Observed versus predicted weekly cases}
+\caption{Observed cases and both fitted model trajectories, with
+chronological training/validation boundary.}
+\end{figure}
+\paragraph{Result interpretation.}
+\ModelComparison. Distinguish any reduction of training error from a
+real improvement on the held-out weeks. A lack of improvement remains
+a valid modelling outcome.
+
+\section{Model application}
+We apply modest hypothetical temperature (\(+1\,^\circ\mathrm C\)) and
+rainfall (\(+20\%\)) perturbations while keeping parameter values and
+the original training-derived normalization fixed. These scenarios
+probe internal model response and \emph{do not establish causal
+climate impacts or trustworthy public-health forecasts}.
+\begin{figure}[htbp]\centering
+\optionalfig{08_scenarios.png}{Hypothetical climate scenarios}
+\caption{Scenario-dependent weekly modelled cases. Illustrative model
+responses only.}
+\end{figure}
+
+\section{Discussion and limitations}
+Key limitations are:
+(i) an implicit rather than explicit mosquito population;
+(ii) homogeneous mixing and no spatial spread;
+(iii) multiple dengue serotypes and prior immunity absorbed into uncertain
+initial conditions; (iv) potentially variable case reporting, testing
+and delays; (v) a semi-empirical weather function which may be
+nonmonotonic outside the observed climate range;
+(vi) correlation and seasonal confounding between temperature,
+precipitation, host susceptibility and transmission.
+Limited identifiability means the fitted parameters should not be
+presented as uniquely measured biological quantities. Statistical
+agreement alone is not evidence that climatic forcing caused the
+observed epidemic.
+
+\section{Conclusion}
+\textbf{To complete after the REAL-data run.} Report the two held-out
+errors, whether their difference favours the climate model, the
+sensitivity findings, and the strongest limitation. Avoid causal
+claims, and do not reuse simulated test values as empirical evidence.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\appendix
+\section{Code, settings and reproducibility}
+The companion repository includes a documented Python script and
+Jupyter notebook, instructions for streaming the 2025/2026 ZIP archives,
+the experiment JSON, and numerical checks. The archived full-Brazil
+data are not redistributed. Record package versions and the exact
+period, lag, source vintage, population year and assumptions used.
+\end{document}
