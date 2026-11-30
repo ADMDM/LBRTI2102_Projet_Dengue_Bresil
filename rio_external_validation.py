@@ -302,14 +302,15 @@ def run_cross_year(data: pd.DataFrame, out_dir: str | Path,
         p_test=simulate(population,test.cases.iloc[0],beta_series(te_x,fit))
         models[name]={"parameters":fit.tolist(),
             "training_2024":scores(train.cases,p_train),
-            "conditional_transfer_2025":scores(test.cases,p_test)}
+            "conditional_transfer_2025":scores(test.cases.iloc[1:],p_test[1:])}
         plots[name]=(p_train,p_test,beta_series(te_x,fit))
     out=pd.DataFrame({"date":test.date,"observed_2025":test.cases})
     for name in models: out[name] = plots[name][1]
     out.to_csv(folder/"2025_conditional_predictions.csv",index=False)
     (folder/"cross_year_results.json").write_text(json.dumps({
         "method":"2024 calibration -> 2025 conditional transfer; 2025 week 1 seeds E/I",
-        "warning":"NOT a fully prospective forecast; parameters fixed but initial 2025 cases observed.",
+        "warning":"NOT a fully prospective forecast; parameters frozen, initial 2025 week observed for seeding and excluded from scoring.",
+        "validation_weeks_scored":len(test)-1,
         "train_start":TRAIN_START,"train_end":TRAIN_END,
         "test_start":TEST_START,"test_end":TEST_END,
         "lag_weeks":LAG_WEEKS,"normalizer_training_2024":norm,
