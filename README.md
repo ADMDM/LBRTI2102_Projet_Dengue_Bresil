@@ -1,8 +1,27 @@
-# LBRTI2102 — Dengue Rio : analyse 2024–2025
+# LBRTI2102 · Dengue à Rio de Janeiro en 2024 et 2025
+
+**[Ouvrir la version révisée et les instructions de reproduction](revision_2024_2025/README.md)**
+
+Cette version reprend les deux grilles de calibration, vérifie le transfert à 2025 et compare les erreurs avant et après le mois de mars. Le SEIR avec température et humidité relative réduit la RMSE de 263,7 à 106,0 cas par semaine sur l’ensemble des 33 semaines évaluées. Le modèle constant est plus précis jusqu’à fin mars. Le modèle météo suit mieux la baisse à partir d’avril. Ce résultat reste exploratoire car la première analyse de 2025 a influencé la formulation du modèle.
+
+- [Notebook à exécuter dans VS Code](revision_2024_2025/Dengue_Rio.ipynb)
+- [Script Python autonome](revision_2024_2025/Dengue_Rio.py)
+- [Données hebdomadaires](revision_2024_2025/data/rio_2023_2025_weekly.csv)
+- [Comparaison des références](revision_2024_2025/outputs/benchmarks.csv), [erreurs par période](revision_2024_2025/outputs/periods.csv) et [figures](revision_2024_2025/outputs/figures)
+
+Depuis le dossier `revision_2024_2025`, installer les dépendances avec `python -m pip install -r requirements.txt`, puis lancer `python Dengue_Rio.py --out outputs_recalcul`. Les fichiers du rapport de six pages et les notes orales ont été remis séparément au binôme.
+
+---
+
+## Historique des versions précédentes
+
+Les instructions ci-dessous correspondent aux anciens scripts à la racine du dépôt. Elles permettent de retrouver les résultats antérieurs.
 
 ## Rapport final scientifique — 2024–2025
 
-La [synthèse du rapport final](docs/RAPPORT_FINAL_LBRTI2102_2024_2025.md) récapitule les observations 2024–2025, les modèles SEIR, les erreurs, les résultats négatifs et la distinction entre comparaisons rétrospectives et véritable validation indépendante. Le rapport complet en anglais est compilé en **5 pages A4**, avec ses figures et ses tableaux de données dans un ZIP importable dans Overleaf fourni dans la conversation où il a été finalisé.\n\n
+La [synthèse du rapport final](docs/RAPPORT_FINAL_LBRTI2102_2024_2025.md) récapitule les observations 2024–2025, les modèles SEIR, les erreurs, les résultats négatifs et la distinction entre comparaisons rétrospectives et véritable validation indépendante. Le rapport complet en anglais est compilé en **5 pages A4**, avec ses figures et ses tableaux de données dans un ZIP importable dans Overleaf fourni dans la conversation où il a été finalisé.
+
+
 **Adam Malila & Augustin Van Ingelgem — UCLouvain, Master bioingénieur 2026–2027**  
 Cours : **LBRTI2102 — Process-based Modelling in Bioscience Engineering**, professeur Emmanuel Hanert.
 
