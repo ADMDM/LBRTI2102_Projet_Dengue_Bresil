@@ -1,4 +1,14 @@
-# LBRTI2102 · Dengue à Rio de Janeiro en 2024 et 2025
+# LBRTI2102 · Dengue à Rio de Janeiro
+
+**[Validation temporelle sur 12 saisons](validation_temporelle/README.md)**
+
+Après le développement sur 2024–2025, nous avons [fixé les règles de comparaison](validation_temporelle/PROTOCOLE.md) avant de calculer les scores historiques. Sur 2010–2021, le modèle météo réduit la RMSE dans 8 saisons sur 12, avec un gain médian de 11,3 %. En 2018, il multiplie l'erreur par 5,60. Les valeurs sont conditionnelles à la météo observée et au premier compte hebdomadaire.
+
+- [Notebook complet](validation_temporelle/Dengue_Rio_Validation.ipynb) et [script autonome](validation_temporelle/Dengue_Rio_Validation.py)
+- [Comparaisons annuelles](validation_temporelle/outputs/validation/annual.csv) et [synthèse](validation_temporelle/outputs/validation/summary.csv)
+- [Graphique des gains et pertes](validation_temporelle/outputs/validation/07_seasons.pdf)
+
+## Développement initial sur 2024 et 2025
 
 **[Ouvrir la version révisée et les instructions de reproduction](revision_2024_2025/README.md)**
 

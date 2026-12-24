@@ -1,0 +1,4 @@
+window,seasons,weeks,wins_vs_Constant,median_gain_vs_Constant,wins_vs_Flat,median_gain_vs_Flat,mean_gain_vs_Constant_posthoc,pooled_gain_vs_Constant,wins_both,wins_MAE,wins_total
+03-35,12,396,8,11.3450486586,9,17.7595294194,-26.997429499,14.4014458918,7,7,6
+03-14,12,144,8,7.48362960948,9,15.1906076687,-29.5156112207,14.8396109119,7,8,8
+15-35,12,252,8,14.9982033733,8,18.539815339,-26.9315796979,14.1512993381,7,7,5
