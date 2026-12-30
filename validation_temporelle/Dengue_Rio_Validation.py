@@ -1562,9 +1562,10 @@ def historical_figures(tables, out):
     a = tables['annual'].query("scope=='primary'")
     def save(fig,name):
         for fmt in ('pdf','png'):
-            fig.savefig(out/(name+'.'+fmt),dpi=185,bbox_inches='tight',pad_inches=.1)
+            meta={'CreationDate':None,'ModDate':None} if fmt=='pdf' else {}
+            fig.savefig(out/(name+'.'+fmt),dpi=185,bbox_inches='tight',pad_inches=.1,metadata=meta)
         plt.close(fig)
-    with plt.rc_context({'font.size':10,'font.family':'DejaVu Sans','axes.labelcolor':navy,
+    with plt.rc_context({**plt.rcParamsDefault,'backend':plt.get_backend(),'font.size':10,'font.family':'DejaVu Sans','axes.labelcolor':navy,
                          'xtick.color':muted,'ytick.color':navy,'text.color':navy}):
         f,ax=plt.subplots(figsize=(8,4.35))
         x = a['G+B']/a.Constant
@@ -1606,6 +1607,101 @@ def historical_figures(tables, out):
         f.legend(*axes[0].get_legend_handles_labels(),loc='upper center',frameon=False,ncol=3)
         f.supxlabel('Epidemiological week',fontsize=10,y=.045,color=navy)
         save(f,'08_examples')
+
+        # Le rapport distingue l'écart hebdomadaire, l'amplitude et le cumul.
+        # Les mesures suivantes servent à décrire les scores déjà calculés.
+        def clean(ax):
+            ax.grid(axis='y',color='#DDE6EB',lw=.65)
+            ax.set_axisbelow(True)
+            ax.spines[['top','right','left']].set_visible(False)
+            ax.spines['bottom'].set_color('#A9B9C1')
+            ax.tick_params(length=0,pad=5)
+            ax.yaxis.set_major_formatter(StrMethodFormatter('{x:,.0f}'))
+        def labels(fig,ax,y=.97):
+            fig.legend(*ax.get_legend_handles_labels(),loc='upper center',
+                       bbox_to_anchor=(.5,y),frameon=False,ncol=3,fontsize=10)
+        pair=[('G+B',green,'-','Weather SEIR'),('Constant',rust,'--','Constant SEIR')]
+        h=w.query("scope=='primary'")
+        z=w.loc[w.year.eq(2025)]
+        f,axes=plt.subplots(1,2,figsize=(10,3.15))
+        for ax,kind in zip(axes,('error','cumulative')):
+            clean(ax)
+            ax.axhline(0,color=navy,lw=.9)
+            for col,color,ls,cap in pair:
+                err=z[col]-z.cases
+                ax.plot(z.epiweek%100,err if kind=='error' else err.cumsum(),
+                        color=color,ls=ls,lw=2.1,label=cap)
+            ax.set_title('Weekly error (cases)' if kind=='error' else 'Cumulative error (cases)',
+                         loc='left',color=navy,fontsize=11,weight='bold',pad=8)
+            ax.set_xticks([3,8,14,20,26,32,35])
+            ax.set_xlabel('Epidemiological week of 2025')
+            ax.set_xlim(3,35)
+        f.subplots_adjust(top=.74,bottom=.18,wspace=.31)
+        labels(f,axes[0],1.04)
+        save(f,'09_residuals')
+
+        # Les deux axes ont la même échelle dans chaque panneau.
+        f,axes=plt.subplots(1,2,figsize=(9.2,4.55))
+        for ax,metric,title in zip(axes,('sum','max'),('Seasonal total','Weekly maximum')):
+            t=h.groupby('year')[['cases','G+B']].agg(metric)
+            lo,hi=(100,220000) if metric=='sum' else (7,18000)
+            ax.set_xscale('log')
+            ax.set_yscale('log')
+            ax.set_xlim(lo,hi)
+            ax.set_ylim(lo,hi)
+            ax.set_aspect('equal',adjustable='box')
+            ax.set_axisbelow(True)
+            ax.grid(color='#DDE6EB',lw=.6)
+            ax.tick_params(which='both',length=0,pad=4)
+            ax.spines[:].set_visible(False)
+            ax.plot([lo,hi],[lo,hi],color=muted,ls='--',lw=1)
+            ax.scatter(t.cases,t['G+B'],s=42,color=green,zorder=3)
+            for yr,dx,dy in [(2012,-5,9),(2013,-6,9),(2015,5,4),(2018,5,4),(2020,5,4),(2021,5,4)]:
+                if metric=='sum' and yr==2012: dx,dy=-3,-14
+                if metric=='max' and yr==2012: dx,dy=6,1
+                ax.annotate(str(yr),(t.cases.at[yr],t.at[yr,'G+B']),xytext=(dx,dy),
+                            ha='right' if dx<0 else 'left',textcoords='offset points',fontsize=9)
+            ax.set_title(title,loc='left',color=navy,fontsize=11,weight='bold',pad=8)
+            ticks=[100,1000,10000,100000] if metric=='sum' else [10,100,1000,10000]
+            ax.set_xticks(ticks,[f'{t:,}' for t in ticks])
+            ax.set_yticks(ticks,[f'{t:,}' for t in ticks])
+            ax.set_xlabel('Observed cases')
+            ax.set_ylabel('Weather SEIR cases')
+        f.subplots_adjust(top=.92,bottom=.14,wspace=.34,left=.10,right=.965)
+        save(f,'10_magnitude')
+
+        # Les ordonnées sont propres à chaque saison. La vue conserve les valeurs brutes.
+        f,axes=plt.subplots(4,3,figsize=(10.5,9.3),sharex=True)
+        for ax,(yr,z) in zip(axes.flat,h.groupby('year')):
+            clean(ax)
+            for col,color,ls,cap in [('cases',navy,'-','Observed')]+pair:
+                ax.plot(z.epiweek%100,z[col],color=color,lw=1.65,ls=ls,label=cap)
+            ax.set_ylim(bottom=0)
+            ax.set_xticks([3,10,20,30,35])
+            ax.set_title(str(yr),loc='left',color=navy,fontsize=12,weight='bold')
+            ax.tick_params(labelsize=9)
+        f.subplots_adjust(left=.095,right=.99,bottom=.076,top=.925,hspace=.41,wspace=.27)
+        labels(f,axes[0,0],.999)
+        f.supxlabel('Epidemiological week',fontsize=11,y=.017,color=navy)
+        f.supylabel('Probable cases per week',fontsize=11,x=.003,color=navy)
+        save(f,'11_allseasons')
+
+        # Apport signé à la réduction totale des sommes des carrés, sans aucun réajustement.
+        u=tables['influence']
+        f,ax=plt.subplots(figsize=(9.8,2.85))
+        clean(ax)
+        ax.axhline(0,color=navy,lw=.9)
+        ax.bar(u.year,u.share_pct,color=[green if v>0 else rust for v in u.share_pct],width=.62)
+        ax.set_xticks(u.year)
+        ax.set_ylim(-6,46)
+        ax.set_ylabel('Share of net reduction (%)')
+        for row in u.itertuples():
+            if abs(row.share_pct)>=1:
+                ax.text(row.year,row.share_pct+(1.0 if row.share_pct>0 else -1.0),
+                        f'{row.share_pct:.1f}%',ha='center',va='bottom' if row.share_pct>0 else 'top',
+                        color=navy,fontsize=9)
+        f.subplots_adjust(bottom=.15,top=.94)
+        save(f,'12_contributions')
 
 
 # %% cli

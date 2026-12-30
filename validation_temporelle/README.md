@@ -23,7 +23,7 @@ La seconde commande exécute uniquement le test figé et le contrôle avec un se
 python Dengue_Rio_Validation.py --jobs 4 --out outputs_recalcul
 ```
 
-Le nombre de processus est facultatif. En l'absence de `--out`, le script réécrit `outputs`. Pour le notebook `Dengue_Rio_Validation.ipynb`, sélectionner le noyau correspondant dans VS Code et lancer toutes les cellules dans l'ordre. La section 6 effectue les ajustements sur un seul processus. Les sections 11 à 13 contiennent la validation historique et ses contrôles. Les sections 14 et 15 détaillent la sensibilité du résumé et un calcul hebdomadaire. Le dossier de sortie du notebook est `outputs_notebook`. Un seul des deux formats suffit.
+Le nombre de processus est facultatif. En l'absence de `--out`, le script réécrit `outputs`. Pour le notebook `Dengue_Rio_Validation.ipynb`, sélectionner le noyau correspondant dans VS Code et lancer toutes les cellules dans l'ordre. La section 6 effectue les ajustements sur un seul processus. Les sections 11 à 13 contiennent la validation historique et ses contrôles. Les sections 14 et 15 détaillent la sensibilité du résumé et un calcul hebdomadaire. La section 16 présente les quatre graphiques complémentaires. Le dossier de sortie du notebook est `outputs_notebook`. Un seul des deux formats suffit.
 
 Les deux formats contiennent les données et le modèle. Le CSV local 2023–2025 est contrôlé contre la série intégrée. Une différence de valeurs interrompt le calcul standard. Les simulations historiques emploient toujours les données et les coefficients intégrés aux fichiers afin de reproduire le test fixé. Les copies lisibles figurent dans `data`. Pour explorer un CSV différent, utiliser le script avec --data et un --out distinct. Cela déclenche le calcul exploratoire 2024–2025 seul. Les fichiers `outputs` ne sont jamais utilisés pour ajuster le modèle.
 
@@ -49,6 +49,10 @@ Une saison désigne ici une fenêtre de 34 semaines. La semaine 02 initialise le
 | [influence.csv](outputs/validation/influence.csv) | Retrait successif de chaque saison de la synthèse, sans recalibration. Contribution de l'année à la baisse nette de la somme des carrés. |
 | [precision.csv](outputs/validation/precision.csv) | Comparaison de RK45 en effectifs et de DOP853 en fractions, bilans et positivité. |
 | [07_seasons.pdf](outputs/validation/07_seasons.pdf) et [08_examples.pdf](outputs/validation/08_examples.pdf) | Comparaison des douze saisons puis trajectoires de 2013, 2018 et 2021. Seule 2021 était prévue comme illustration avant le calcul. |
+| [09_residuals.pdf](outputs/validation/09_residuals.pdf) | Erreurs par semaine et cumulées pour les 33 semaines de 2025, hors initialisation. |
+| [10_magnitude.pdf](outputs/validation/10_magnitude.pdf) | Cumuls et maxima simulés face aux observations de 2010 à 2021. Les deux axes sont logarithmiques. |
+| [11_allseasons.pdf](outputs/validation/11_allseasons.pdf) | Les douze trajectoires sur des échelles verticales propres à chaque saison. |
+| [12_contributions.pdf](outputs/validation/12_contributions.pdf) | Parts signées de la diminution nette de la somme des carrés. |
 
 Pour une année, le gain vaut 100 × (1 − RMSE météo / RMSE constante). Une valeur positive favorise G+B. La médiane de ces douze pourcentages vaut +11,3 %. Sur les 396 semaines regroupées, la RMSE tombe de 1 552,8 à 1 329,2 cas par semaine, soit +14,4 %. La moyenne simple des pourcentages vaut −27,0 %. Ce dernier calcul, ajouté après examen des résultats, montre le poids des fortes pertes relatives, surtout en 2018. En 2021, l'erreur passe de 14,4 à 17,7. Le modèle météo fait mieux que les deux références à la fois sur 7 saisons. Flat répète le compte initial.
 

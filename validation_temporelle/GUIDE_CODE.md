@@ -17,6 +17,7 @@ Le notebook exécute les étapes une par une. Le script rassemble les mêmes fon
 | Quels cas sont masqués ? | 11 à 13 | historical_inputs, frozen_rates, simulate_year, validate_history | validation/weekly.csv et validation/annual.csv |
 | Une année décide-t-elle du bilan ? | 14 | influence | validation/influence.csv |
 | Comment refaire le premier résidu ? | 15 | simulate, scores | bounded_states.csv et weekly_2025.csv |
+| Comment lire les quatre graphiques complémentaires ? | 16 | historical_figures, vue | Images 09 à 12 dans validation, après calcul des résultats |
 
 Le script écrit les fichiers sous outputs. Le notebook écrit sous outputs_notebook. Le premier lit et vérifie le CSV de développement s'il existe, le second utilise la même vérification. Pour des données modifiées, créer un dossier de sortie distinct avec les options --data et --out. La validation figée utilise les séries intégrées. Les calculs ne lisent pas les prédictions déjà exportées.
 
@@ -49,3 +50,9 @@ Dans annual.csv, une réduction positive vaut 100 × (1 − RMSE météo / RMSE 
 ## Vérification de l'édition du 30 décembre 2026
 
 Le fichier verification.json donne les versions, les indicateurs calculés et les empreintes des CSV de référence. Les tests ponctuels ont aussi comparé les 24 CSV issus des deux exécutions, vérifié l'égalité des deux jeux de coefficients recalculés avec la copie figée et neutralisé les 33 comptes de chaque saison historique après initialisation. Les 23 tableaux de l'édition précédente sont inchangés. Le vingt-quatrième est le diagnostic d'influence. Les commandes de reproduction sont dans [README.md](README.md).
+
+## Retrouver les graphiques du rapport
+
+Les numéros de fichier suivent leur ordre de création. Le rapport les regroupe par question. La figure 1 vient du fichier 01, la 2 du 06, les 3 à 5 des fichiers 02 à 04, les 6 et 7 des fichiers 07 et 08, les 8 et 9 des fichiers 09 et 10, la 10 du 05 et les deux annexes des fichiers 11 et 12. Les noms 01 à 06 se trouvent dans le sous-dossier figures et les suivants dans validation.
+
+Pour la figure 8, lire la différence entre le nombre simulé et le nombre observé. Si la courbe des écarts cumulés remonte, le modèle surestime les cas de la semaine, même si le cumul reste négatif. La figure 9 compare la taille des saisons et leurs maxima. En 2012, une erreur de date de seulement une semaine va de pair avec un maximum de 2 409 cas simulés contre 10 743 observés. Dans la figure 11, comparer les modèles à l'intérieur d'un même panneau avant de regarder les autres années. Dans la figure 12, la contribution compare des sommes de carrés et dépend fortement de la taille des vagues. Ces diagnostics ont été ajoutés après calcul des résultats et ne servent à aucun ajustement.
