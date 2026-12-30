@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-30",
+  "development": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pandas": "2.2.3",
+    "matplotlib": "3.10.8"
+  },
+  "archive": {
+    "cases": 804,
+    "weather": 800,
+    "joined": 799,
+    "verified": 510
+  },
+  "reference_git_commit": "c057eeca366a8a1dc49cfcb888c62e38525af0c0",
+  "protocol_git_commit": "c758b27cade174131ef185fe787dd3040a6f7706",
+  "quick_checks": 17,
+  "full_checks": 25,
+  "notebook_code_cells_executed": 39,
+  "tables_script_and_notebook_identical": 24,
+  "results_before_extension_unchanged": 23,
+  "parameters_match_frozen": true,
+  "changed_csv_rejected": true,
+  "masked_post_initial_cases_no_change_seasons": 12,
+  "primary": {
+    "n": 396,
+    "wins": 8,
+    "wins_both": 7,
+    "median_gain_pct": 11.34504866,
+    "pooled_gain_pct": 14.40144589,
+    "observed": 341111,
+    "simulated_weather": 235182.58851802652
+  },
+  "descriptive": {
+    "share_net_SSE_2011_2013_pct": 96.4160347346,
+    "median_omitting_one_pct": [
+      8.07557818585,
+      14.6145191315
+    ],
+    "unique_observed_peak_seasons": 11,
+    "median_absolute_week_gap": {
+      "G+B": 3,
+      "Constant": 16
+    }
+  },
+  "hashes_sha256": {
+    "benchmarks.csv": "18db8b840c765c6916947e3614ce279ba71aa08cdfe20ae215214bd0304f62b8",
+    "bounded_states.csv": "0c4bca33bd80e4c91827622bd353e5cd1969a6f348d5620f0590a82d39c1470c",
+    "delay.csv": "8137ea1469c58c89b5a39b0b1eaea9d26c6068aaa684a206cf48a8675d0f9039",
+    "functional_sensitivity.csv": "69a6bdc3677f1f477b7cc42d170307d416182add4c7a7ce62f7cea0c2151220f",
+    "invariance.csv": "7028990b6c8af3849d59c36be7c1dcc29a2f8acabf44a76c1716f1f3af445d14",
+    "legacy_transfer.csv": "f43e257cb48028dc365606937142e252a1b9a128eed65bf3c8cc6b7598399d47",
+    "numerics.csv": "11e54435087e01ec6317e0c224a1736b69ce9701b289b93be54ad65cb44d8e07",
+    "periods.csv": "32b13f680710d873eaf4392eadd60a1c9ab69c34f5f97720cef311fa6359a7fa",
+    "s0_rho.csv": "69c99ad11a2b9bc0fbd38ce7e35058eb286784cc553f2cb9cd7667689e8689f8",
+    "selection_full.csv": "401ffea9c99b95c97a463f167d686bae94cfa3fb52a50164e04bfe07eac3ec4d",
+    "selection_quick.csv": "878d7b3543b50cbd07a06beb9f93deeaf344c8871752337ae05475e14fbb297e",
+    "sensitivity.csv": "998f9b0f93bab9e68259974e26b8774a9e96c3a8b021e02c67cd26db4b13de10",
+    "transfer_full.csv": "82515eb9b66d4eb16cb32ca38dad6f07402335ffb80c944ad4b9ee8c38f456c8",
+    "transfer_quick.csv": "4690f2bc6543ed79ab727b22717f5ebf98594b73e85a28851d261dfd54fd9c34",
+    "validation/annual.csv": "01df7ebc86f6e24468c5a49feae647712b3823ad5fa8ffa6f7b1136eda80354a",
+    "validation/influence.csv": "c2156777308c607d90486fabdd0763462f9da6ee9142f5cece33e8562ce82faa",
+    "validation/periods.csv": "78c0aaa5a8084cc71cfe7f2658ab7bc7e628388a1f312a3c12600582c310583e",
+    "validation/pooled.csv": "a873c095f979352da5842d806f85f8b0ed24787e4c9f8da131e6dadf73b55364",
+    "validation/precision.csv": "d465efb62e8a4c5d1c7e7f1d77918c822078471cd524935247f8ede1e7753c56",
+    "validation/scores.csv": "ac9aecf894d40d5460dcf6b731d6488ee63f3dc161ca414e4da056604ba22dae",
+    "validation/summary.csv": "8e8ff93dbd225699bdc94873bd1f4c08f6f9d05ad53fa427db8d03bf5cba9fee",
+    "validation/weekly.csv": "70ab07e563eac8ae3452a48a75cc2694462a76f13a1c7ef1e5355a1f6404e8f6",
+    "weekly_2024.csv": "c60f7cb87da2962e26613dc70258844f28d044701a132a0178b4f97093d49b5c",
+    "weekly_2025.csv": "b161769a218dba7bf20144c5b980f50bbec6f54cecdda7b692273c7eb60a7e48"
+  }
+}

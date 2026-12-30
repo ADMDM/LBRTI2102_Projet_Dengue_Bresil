@@ -29,7 +29,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import StrMethodFormatter
 
 # Un instantané lisible permet aussi d'exécuter le fichier isolé hors connexion.
-# Le fichier CSV externe est prioritaire s'il est présent. --data exige le chemin indiqué.
+# Le CSV local doit reproduire les données intégrées. Un autre jeu exige --data et un --out séparé.
 CSV_NAME = 'rio_2023_2025_weekly.csv'
 SNAPSHOT = """epiweek,date,cases,temperature_c,humidity_pct
 202338,2023-09-17,221,25.23474285714286,70.25174285714286
@@ -169,6 +169,18 @@ def load_data(path=None):
     d.attrs['sha256'] = hashlib.sha256(content.rstrip().encode()).hexdigest()
     d.attrs['source'] = path.name if path else 'snapshot'
     return d
+
+
+def reference_data():
+    """Un CSV local modifié doit être demandé explicitement, hors du test historique."""
+    path = BASE/'data'/CSV_NAME
+    ref = load_data()
+    if not path.is_file():
+        return ref
+    local = load_data(path)
+    if not local.equals(ref):
+        raise ValueError('Le CSV local diffère de la référence. Utiliser --data et un autre --out pour une exploration.')
+    return local
 
 
 def split(d):
@@ -335,7 +347,7 @@ def scores(y, pred):
     return dict(n=len(y), RMSE=float(np.sqrt(np.mean(diff**2))), MAE=float(np.mean(abs(diff))),
                 bias=float(diff.mean()), total_obs=float(y.sum()), total_sim=float(pred.sum()),
                 total_pct=float(100*diff.sum()/y.sum()) if y.sum() else np.nan,
-                maximum=float(pred.max()), peak_shift=np.nan if plateau else int(pred.argmax()-y.argmax()),
+                maximum=float(pred.max()), peak_shift=np.nan if plateau or np.count_nonzero(y == y.max()) != 1 else int(pred.argmax()-y.argmax()),
                 edge=bool(not plateau and pred.argmax() in (0,len(y)-1)))
 
 
@@ -683,9 +695,7 @@ def figures(d,tables,out):
 # %% run
 def run(data=None, out='outputs', jobs=1):
     """Relancer sans cache et exporter toutes les séries utiles à la vérification."""
-    if data is None and (BASE/'data'/CSV_NAME).is_file():
-        data = BASE/'data'/CSV_NAME
-    d = load_data(data)
+    d = reference_data() if data is None else load_data(data)
     out = Path(out)
     out.mkdir(parents=True,exist_ok=True)
     a = Assumptions()
@@ -727,6 +737,8 @@ def check(tables=None):
     verify(np.allclose(mu,cfg.rho*np.diff(x[:,4])),'observation')
     verify(np.isclose(scores([1,4],[1,2])['RMSE'],np.sqrt(2.)),'rmse')
     verify(np.isnan(scores([1,4],[2,2])['peak_shift']),'flat')
+    verify(np.isnan(scores([4,4],[1,2])['peak_shift']),'observed tie')
+    verify(scores([2,4,0],[1,0,5])['peak_shift']==1,'signed peak shift')
     mod = Model('G+B',('G','B'),4)
     xx,stats = design(d,a,b,mod)
     d2 = d.copy()
@@ -1442,6 +1454,31 @@ def simulate_year(frame):
     return output, checks
 
 
+def influence(annual, weekly):
+    """Diagnostic descriptif ajouté après le test. Aucune réestimation sur les 12 saisons.
+
+    Chaque ligne mesure le poids de la saison dans la baisse nette de la somme des
+    carrés (SCE), puis recalcule les gains sur les onze autres saisons. Les poids
+    peuvent être négatifs. Les bornes des gains ne sont pas un intervalle de confiance.
+    """
+    w = weekly.loc[weekly.scope.eq('primary') & weekly.scored]
+    a = annual.loc[annual.scope.eq('primary')].set_index('year')
+    if len(a) != 12 or not w.groupby('year').size().eq(33).all() or len(w) != 396:
+        raise ValueError('Fenêtre historique inattendue.')
+    sse = (w[['Constant','G+B']].sub(w.cases,axis=0)**2).groupby(w.year).sum()
+    change = sse.Constant-sse['G+B']
+    gains = 100*(1-np.sqrt(sse['G+B']/sse.Constant))
+    np.testing.assert_allclose(gains, a.loc[sse.index,'gain_vs_Constant'],atol=1e-8)
+    rows = []
+    for year in sse.index:
+        other = sse.drop(year).sum()
+        rows.append(dict(year=year,delta_sse=change.at[year],
+             share_pct=100*change.at[year]/change.sum() if change.sum() else np.nan,
+             median_gain_without=gains.drop(year).median(),
+             pooled_gain_without=100*(1-np.sqrt(other['G+B']/other.Constant))))
+    return pd.DataFrame(rows)
+
+
 def validate_history(out):
     """Test fixé par PROTOCOLE.md. Les données de 2025 restent séparées des 12 tests."""
     out = Path(out)
@@ -1510,6 +1547,7 @@ def validate_history(out):
     tables = {'annual':full,'periods':comp,'scores':stats,'weekly':week,
               'summary':pd.DataFrame(summary),'pooled':pd.DataFrame(pooled),
               'precision':pd.DataFrame(checks)}
+    tables['influence'] = influence(full,week)
     for key,table in tables.items():
         table.to_csv(out/(key+'.csv'),index=False,float_format='%.12g')
     (out/"frozen_2024.json").write_text(json.dumps(LOCK,indent=2,ensure_ascii=False)+chr(10),encoding="utf-8")
@@ -1584,6 +1622,10 @@ def main():
         print('Données sources',audit_archive(args.archive))
     if args.data is not None and args.validation_only:
         parser.error('La validation gelée emploie exclusivement les copies intégrées.')
+    if args.data is None and not args.validation_only:
+        reference_data()
+    if args.data is not None and (args.out/'validation').exists():
+        parser.error('Choisir un nouveau répertoire --out pour les données personnalisées.')
     if args.data is None and not args.check:
         vt = validate_history(args.out/'validation')
         print(vt['summary'].round(3).to_string(index=False))
@@ -1598,7 +1640,7 @@ def main():
         parser.error('Choisir entre 1 et 32 processus.')
     tab = run(args.data,args.out,args.jobs)
     print(tab['benchmarks'][['model','RMSE','MAE','total_sim']].round(2).to_string(index=False))
-    if args.data is None and load_data().attrs['sha256']==json.loads((args.out/'fits.json').read_text(encoding='utf-8'))['data']['sha256']:
+    if args.data is None:
         print(len(check(tab)),'contrôles réussis.')
     print('Résultats enregistrés dans',args.out)
 
